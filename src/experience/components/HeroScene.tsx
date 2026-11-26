@@ -59,7 +59,7 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ settings }) => {
 
       {/* Copy column: centred when stacked, left column of the 1380px grid on desktop */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-col items-center lg:items-start lg:px-14">
-        <div className="flex w-full flex-col items-center lg:max-w-[40rem] lg:items-start">
+        <div className="flex w-full flex-col items-center lg:max-w-[34rem] lg:items-start xl:max-w-[40rem]">
           {/* Vertical light thread + 4-point star flare above FULL STACK DEVELOPER */}
           <div
             aria-hidden="true"
@@ -92,7 +92,7 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ settings }) => {
           <h1
             id="hero-heading"
             tabIndex={-1}
-            className="dm-text-halo relative z-10 mt-3.5 max-w-4xl text-center text-[2.25rem] lg:text-left leading-[1.08] font-light tracking-[-0.03em] text-white sm:text-[3.05rem] md:text-[3.65rem] lg:text-[4.05rem]"
+            className="dm-text-halo relative z-10 mt-3.5 max-w-4xl text-center text-[2.25rem] lg:text-left leading-[1.08] font-light tracking-[-0.03em] text-white sm:text-[3.05rem] md:text-[3.65rem] lg:text-[3.3rem] xl:text-[4.05rem]"
           >
             <span className="block">{line1}</span>
             <span className="mt-1 block">

@@ -129,9 +129,10 @@ function composeFormationMatrix(
         const containerShare = containerPx / Math.max(1, f.viewportPx)
         const columnCenter =
           ((f.viewportPx - containerPx) / 2 + containerPx * HERO_STAGE_CENTER) / f.viewportPx
+        // Width capped to the right column so it never crowds the copy on 1024–1279px screens
         s = Math.min(
           (h * 0.4) / MONOGRAM_SIZE.height,
-          (w * containerShare * 0.38) / MONOGRAM_SIZE.width,
+          (w * containerShare * 0.34) / MONOGRAM_SIZE.width,
         )
         x = (columnCenter - 0.5) * w
         y = -h * 0.02 + bob
