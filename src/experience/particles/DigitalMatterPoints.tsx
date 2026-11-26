@@ -155,13 +155,14 @@ function composeFormationMatrix(
         x = w * 0.5 - s * 1.12
         y = h * 0.12
       } else {
-        // Centred in the About section's right-hand stage column (lg:col-span-5)
-        s = Math.min(h * 0.36, w * 0.2)
+        // Centred in the About section's right-hand stage column (lg:col-span-5). The picture is a
+        // full square (background included), so it is sized to clear the text column down to lg
+        s = Math.min(h * 0.3, w * 0.155)
         x = Math.min(w * 0.26, w * 0.5 - s * 1.05)
         y = -h * 0.02
       }
-      // Single-column layouts put the text right over the face: keep it a soft backdrop there
-      if (isMobile || f.stacked) opacity = 0.45
+      // Single-column layouts put the text right over the picture: keep it a faint backdrop there
+      if (isMobile || f.stacked) opacity = 0.3
       // The portrait is a flat 2D halftone print: it never rotates (no sway, pointer or scroll turn)
       break
     }
