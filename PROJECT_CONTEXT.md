@@ -72,7 +72,7 @@ src/
     │       ├── monogram.ts           # 3D extrusion of the "ZM" ligature measured from the brand artwork (edges, faces, flares)
     │       ├── sceneFormations.ts    # monogram+floor, helix, horizon, portal generators
     │       ├── portrait.ts           # About: flat 2D halftone dot portrait sampled from portraitData
-    │       ├── portraitData.ts       # 160x160 base64 tone map of the owner's photo (generated offline)
+    │       ├── portraitData.ts       # 200x200 base64 map of the owner's photo with its background (unedited tones, generated offline)
     │       └── types.ts              # FormationPoints builder, PointKind packing, seededRandom
     └── components/
         ├── MonogramLogo.tsx          # "ZM" ligature SVG (silver gradient), paths generated from monogram.ts
