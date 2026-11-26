@@ -7,16 +7,16 @@ import {
   type FormationPoints,
 } from './types'
 import {
-  generateGlobeFormation,
   generateHorizonFormation,
   generateHelixFormation,
   generateMonogramFormation,
   generatePortalFormation,
 } from './sceneFormations'
+import { generatePortraitFormation } from './portrait'
 
 const GENERATORS: Record<FormationId, (ctx: FormationContext) => FormationPoints> = {
   monogram: generateMonogramFormation,
-  globe: generateGlobeFormation,
+  portrait: generatePortraitFormation,
   helix: generateHelixFormation,
   horizon: generateHorizonFormation,
   portal: generatePortalFormation,

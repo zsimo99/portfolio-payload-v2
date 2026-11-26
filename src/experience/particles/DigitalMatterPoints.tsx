@@ -12,6 +12,7 @@ import {
 import { buildAllFormations } from './formations'
 import { seededRandom } from './formations/types'
 import { MONOGRAM_SIZE } from './formations/monogram'
+import { portraitGridFor } from './formations/portrait'
 import { particleVertexShader } from './shaders/particle.vert'
 import { particleFragmentShader } from './shaders/particle.frag'
 
@@ -71,7 +72,11 @@ const tmpScale = new THREE.Vector3()
  * Per-formation placement: responsive anchor + scale + rotation driven by time, scroll
  * position and pointer. Scroll-linked rotation makes every shape respond 1:1 to scrolling.
  */
-function composeFormationMatrix(id: FormationId, f: FrameInputs, out: THREE.Matrix4): number {
+function composeFormationMatrix(
+  id: FormationId,
+  f: FrameInputs,
+  out: THREE.Matrix4,
+): { focus: number; scale: number; opacity: number } {
   const { time: t, scrollY, isMobile, motion } = f
   const scrollTurn = scrollY * 0.0011 * motion
   let x = 0
@@ -83,6 +88,7 @@ function composeFormationMatrix(id: FormationId, f: FrameInputs, out: THREE.Matr
   let rz = 0
   let order: THREE.EulerOrder = 'YXZ'
   let focus = CAMERA_Z
+  let opacity = 1
 
   switch (id) {
     case 'monogram': {
@@ -99,26 +105,28 @@ function composeFormationMatrix(id: FormationId, f: FrameInputs, out: THREE.Matr
       focus = CAMERA_Z - z
       break
     }
-    case 'globe': {
+    case 'portrait': {
       const h = f.visH(0)
       const w = f.visW(0)
       if (isMobile) {
-        s = Math.min(w * 0.36, h * 0.2)
-        y = h * 0.2
+        s = Math.min(w * 0.44, h * 0.24)
+        y = h * 0.16
       } else if (f.stacked) {
-        // Single-column About layout: tuck the globe into the upper right
-        s = Math.min(w * 0.2, h * 0.2)
-        x = w * 0.5 - s * 1.9
-        y = h * 0.2
+        // Single-column About layout: tuck the portrait into the upper right
+        s = Math.min(w * 0.24, h * 0.26)
+        x = w * 0.5 - s * 1.12
+        y = h * 0.12
       } else {
         // Centred in the About section's right-hand stage column (lg:col-span-5)
-        s = Math.min(h * 0.27, w * 0.15)
-        x = Math.min(w * 0.26, w * 0.5 - s * 1.65)
-        y = h * 0.01
+        s = Math.min(h * 0.36, w * 0.2)
+        x = Math.min(w * 0.26, w * 0.5 - s * 1.05)
+        y = -h * 0.02
       }
-      ry = t * 0.1 * motion + scrollTurn
-      rx = 0.38
-      rz = 0.14
+      // Single-column layouts put the text right over the face: keep it a soft backdrop there
+      if (isMobile || f.stacked) opacity = 0.45
+      // The face turns gently (never a full spin): idle sway, pointer, and a scroll-linked glance
+      ry = (Math.sin(t * 0.35) * 0.12 + f.pointerX * 0.2 + Math.sin(scrollY * 0.0016) * 0.12) * motion
+      rx = (Math.sin(t * 0.27) * 0.03 - f.pointerY * 0.1) * motion
       break
     }
     case 'helix': {
@@ -160,11 +168,12 @@ function composeFormationMatrix(id: FormationId, f: FrameInputs, out: THREE.Matr
   tmpPos.set(x, y, z)
   tmpScale.set(s, s, s)
   out.compose(tmpPos, tmpQuat, tmpScale)
-  return focus
+  return { focus, scale: s, opacity }
 }
 
 export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, rows, isMobile }) => {
   const count = cols * rows
+  const portraitGrid = portraitGridFor(count)
   const materialRef = useRef<THREE.ShaderMaterial>(null)
   const { size } = useThree()
 
@@ -221,6 +230,7 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, 
       uPointerActive: { value: 0 },
       uOpacity: { value: 1 },
       uGlint: { value: -4 },
+      uDotSize: { value: 0.05 },
     }),
     [],
   )
@@ -271,8 +281,11 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, 
     }
     const fromId = FORMATION_ORDER[segment]
     const toId = FORMATION_ORDER[segment + 1]
-    const focusFrom = composeFormationMatrix(fromId, inputs, u.uMatFrom.value)
-    const focusTo = composeFormationMatrix(toId, inputs, u.uMatTo.value)
+    const placedFrom = composeFormationMatrix(fromId, inputs, u.uMatFrom.value)
+    const placedTo = composeFormationMatrix(toId, inputs, u.uMatTo.value)
+    // Halftone dot sprite = 1.2× the portrait's grid spacing, so the brightest discs almost touch
+    const portraitScale = fromId === 'portrait' ? placedFrom.scale : placedTo.scale
+    u.uDotSize.value = ((2 * portraitScale) / portraitGrid) * 1.2
 
     // The outgoing shape scrolls up with the page while the next one rises into place
     const travel = visH(0) * 0.3
@@ -282,7 +295,7 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, 
     u.uFrom.value = segment
     u.uTo.value = segment + 1
     u.uMorph.value = morph
-    u.uFocus.value = THREE.MathUtils.lerp(focusFrom, focusTo, morph)
+    u.uFocus.value = THREE.MathUtils.lerp(placedFrom.focus, placedTo.focus, morph)
     u.uTime.value = t
     introClockRef.current += dt
     u.uIntro.value = reduced
@@ -295,7 +308,8 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, 
     u.uPointer.value.set(p.x, p.y)
     u.uPointerActive.value = p.active
 
-    opacityRef.current = damp(opacityRef.current, ctrl.sectionOpacityScale, 6, dt)
+    const formationOpacity = THREE.MathUtils.lerp(placedFrom.opacity, placedTo.opacity, morph)
+    opacityRef.current = damp(opacityRef.current, ctrl.sectionOpacityScale * formationOpacity, 6, dt)
     u.uOpacity.value = opacityRef.current
 
     // Glint sweeps across the "ZM" monogram for ~2.6s every 6.5s

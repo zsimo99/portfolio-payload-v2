@@ -1,8 +1,8 @@
 /**
  * One particle formation per scene, in scroll order:
- * Hero (3D "ZM" monogram) → About (globe) → Expertise (DNA helix) → Projects (horizon) → Contact (portal)
+ * Hero (3D "ZM" monogram) → About (halftone dot portrait) → Expertise (DNA helix) → Projects (horizon) → Contact (portal)
  */
-export const FORMATION_ORDER = ['monogram', 'globe', 'helix', 'horizon', 'portal'] as const
+export const FORMATION_ORDER = ['monogram', 'portrait', 'helix', 'horizon', 'portal'] as const
 export type FormationId = (typeof FORMATION_ORDER)[number]
 
 /** Scroll range [startY, endY] (px) over which the particles morph from scene `index` to `index + 1` */

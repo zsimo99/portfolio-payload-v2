@@ -5,7 +5,6 @@ import type {
   PortfolioExperience,
 } from '@/lib/portfolio/types'
 import RichText from '@/components/RichText'
-import { Media } from '@/components/Media'
 
 interface AboutSceneProps {
   about: PortfolioAbout
@@ -177,20 +176,12 @@ export const AboutScene: React.FC<AboutSceneProps> = ({
           )}
         </div>
 
-        {/* Right Dedicated Negative-Space Stage for the 3D Geodesic Particle Sphere */}
-        <div className="relative flex flex-col justify-center lg:col-span-5">
-          {about.profileImage && typeof about.profileImage === 'object' && (
-            <div
-              data-dm-reveal
-              className="max-w-xs overflow-hidden rounded-sm border border-white/15 bg-[#050508]/92 p-2 shadow-2xl lg:ml-auto"
-            >
-              <Media
-                resource={about.profileImage}
-                imgClassName="aspect-[4/5] w-full object-cover grayscale contrast-110 transition-all duration-700 hover:grayscale-0"
-              />
-            </div>
-          )}
-        </div>
+        {/*
+          Right negative-space stage for the 3D halftone dot portrait (rendered by the WebGL
+          particle engine). The CMS `profileImage` is intentionally not shown here so the photo
+          card doesn't cover the dot portrait.
+        */}
+        <div aria-hidden="true" className="relative hidden lg:col-span-5 lg:block" />
       </div>
     </section>
   )

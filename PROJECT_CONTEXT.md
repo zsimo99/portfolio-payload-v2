@@ -3,7 +3,7 @@
 ## 1. Project Overview & Purpose
 **DIGITAL MATTER** is an interactive, dark-cinematic (`#030303`) 3D developer portfolio built for **Mohamed Zoraa — Full Stack Developer**.
 
-- **Core Experience**: A continuous single-page scroll journey powered by a custom GPU 3D particle morphing engine (Three.js + React Three Fiber + GLSL + GSAP `ScrollTrigger` + Lenis) that transforms thousands of glowing white/violet particles through five scene formations — a 3D extruded **"ZM" ligature monogram** (double-line Z whose diagonal carries the M's double V and right legs) over a wave floor, a dotted globe, a DNA double helix, a calm horizon floor and a gyroscope portal — as the visitor scrolls.
+- **Core Experience**: A continuous single-page scroll journey powered by a custom GPU 3D particle morphing engine (Three.js + React Three Fiber + GLSL + GSAP `ScrollTrigger` + Lenis) that transforms thousands of glowing white/violet particles through five scene formations — a 3D extruded **"ZM" ligature monogram** (double-line Z whose diagonal carries the M's double V and right legs) over a wave floor, a 3D halftone dot portrait of the owner, a DNA double helix, a calm horizon floor and a gyroscope portal — as the visitor scrolls.
 - **Content Architecture**: Unified with **Payload CMS 3** inside the same Next.js App Router codebase. Payload manages all portfolio copy, projects, skills, career/education history, media uploads, and SEO metadata; the frontend controls rendering and animation independently.
 - **Template Heritage**: Initialized from the official Payload 3 Website Template. Unused template routes/collections (`Pages`, `Posts`, `Categories`, `Header`, `Footer`, `/posts`, `/search`, `/[slug]`) remain intact alongside the active `Portfolio` collections and globals.
 
@@ -70,7 +70,9 @@ src/
     │   └── formations/
     │       ├── index.ts              # Builds all 5 formations + spatially coherent particle assignment + intro offsets
     │       ├── monogram.ts           # 3D extrusion of the "ZM" ligature measured from the brand artwork (edges, faces, flares)
-    │       ├── sceneFormations.ts    # monogram+floor, globe, helix, horizon, portal generators
+    │       ├── sceneFormations.ts    # monogram+floor, helix, horizon, portal generators
+    │       ├── portrait.ts           # About: halftone dot portrait sampled from portraitData + bust relief
+    │       ├── portraitData.ts       # 160x160 base64 tone map of the owner's photo (generated offline)
     │       └── types.ts              # FormationPoints builder, PointKind packing, seededRandom
     └── components/
         ├── MonogramLogo.tsx          # "ZM" ligature SVG (silver gradient), paths generated from monogram.ts
@@ -102,7 +104,7 @@ src/
 2. **Adaptive Particle Budget (`ParticleCanvas.tsx`)**: Renders `185×120` (`22,200`) particles on desktop, `160×85` (`13,600`) on mid-tier screens/laptops, and `96×64` (`6,144`) on mobile (`<768px`, `maxDpr: 1.5`). Falls back to a radial CSS aura if WebGL is unavailable. The canvas uses `frameloop="never"` and is advanced from `gsap.ticker` right after Lenis (Lenis registers with priority), so particles and DOM scroll update in the same frame.
 3. **Static GPU Formations, No Buffer Swaps (`DigitalMatterPoints.tsx` + `shaders/`)**:
    - All five formations are uploaded once as `aF0..aF4` (`vec4`: xyz + `role + kind*2`). Changing scenes only changes the `uFrom` / `uTo` int uniforms, so there are no per-segment buffer uploads or hitches.
-   - Point kinds: `World`, `Rigid` (moved by the formation's per-frame matrix `uMatFrom`/`uMatTo`: responsive anchor + scale + rotation from time, scroll and pointer), `Wave` (animated floor) and `RigidAccent` (violet). `role = 0` means the particle is unused in that formation and fades out/in in place.
+   - Point kinds: `World`, `Rigid` (moved by the formation's per-frame matrix `uMatFrom`/`uMatTo`: responsive anchor + scale + rotation from time, scroll and pointer), `Wave` (animated floor), `RigidAccent` (violet) and `Halftone` (rigid disc dots sized by tone via `uDotSize`). `role = 0` means the particle is unused in that formation and fades out/in in place.
    - Particle→point assignment (`formations/index.ts`) uses nested visibility priority + screen-space column/row ordering, so neighbouring particles stay neighbours across every formation and morphs flow coherently instead of criss-crossing.
    - The hero intro (`uIntro`, 3.4s linear clock started on the canvas' first rendered frame) draws the monogram strokes in order (`aIntroParam` = arc length: Z first, then the M) while the floor rises; a specular glint periodically sweeps across the logo.
 4. **Scroll Choreography (`SmoothScrollProvider.tsx` & `ScrollChoreographer.tsx`)**:
@@ -117,7 +119,7 @@ src/
   - `NavigationBar`: "ZM" ligature monogram (or CMS logo), scene-synced nav links (`Home`, `About`, `Expertise`, `Projects`, `Contact`), `Let's Talk` CTA, and native `<dialog closedby="any">` mobile drawer.
   - `ViewportHUD`: Desktop left telemetry rail (`01–05`), bottom availability badge, social icon buttons, and WCAG 2.2.2 **Pause/Play particle motion** toggle.
   - **Scene 01 (`HeroScene`)**: Orbital hairline arc, `"Turning Ideas Into Digital Reality"` headline, CTAs, and the lower-stage 3D particle "ZM" ligature monogram hovering over a wave floor.
-  - **Scene 02 (`AboutScene`)**: Left column narrative, Coordinates/Discipline strip, approach pillars, and CMS Experience/Education ledgers; right column open negative space framing the 3D dotted globe and orbit band.
+  - **Scene 02 (`AboutScene`)**: Left column narrative, Coordinates/Discipline strip, approach pillars, and CMS Experience/Education ledgers; right column open negative space framing the 3D halftone dot portrait (dimmed on single-column layouts). The CMS `about.profileImage` is kept in data but intentionally not rendered here, so it doesn't cover the portrait.
   - **Scene 03 (`ExpertiseScene`)**: Dimmed DNA double helix (twists with scroll) behind typographic domain rows (`React`, `Next.js`, `TypeScript`, `JavaScript`, `Node.js`, `Express`, `Java`, `Spring Boot`, `PostgreSQL`, `MongoDB`) without skill cards or progress bars.
   - **Scene 04 (`ProjectsScene`)**: Alternating editorial spreads (`EventHive`, `Dev Blog`, `Promptobia`). Renders CMS `coverImage` via Payload `<Media />`, or a generative SVG wireframe stage when no image is uploaded yet. `"Inspect Case Study"` opens a native `<dialog closedby="any">` modal with light-dismiss fallback.
   - **Scene 05 (`ContactScene`)**: Gyroscope portal rings finale, `mailto:` CTA, one-click email copy with `aria-live="polite"` feedback, social links, and footer colophon.
@@ -156,7 +158,7 @@ npm run test:e2e            # Run Playwright Chromium E2E suite
 
 ### Completed & Verified
 - Full 5-scene **DIGITAL MATTER** frontend, design system (`globals.css`), responsive mobile/desktop chrome, and Lenis + GSAP scroll choreography.
-- Custom GLSL 3D particle morphing engine with 5 static GPU formations (3D "ZM" monogram, globe, DNA helix, horizon, portal), section-measured scroll sync, continuous depth/bokeh math, and section-based opacity attenuation in `#expertise`.
+- Custom GLSL 3D particle morphing engine with 5 static GPU formations (3D "ZM" monogram, halftone portrait, DNA helix, horizon, portal), section-measured scroll sync, continuous depth/bokeh math, and section-based opacity attenuation in `#expertise`.
 - Payload CMS collections (`Projects`, `Skills`, `Experience`, `Education`) and globals (`SiteSettings`, `About`, `Contact`), generated TypeScript types, tag-based cache revalidation hooks, and MongoDB seeded with starter data.
 - Passing `tsc --noEmit`, `npm run lint` (0 errors), `npm run test:int` (3/3 passing), `npm run build`, and Playwright E2E tests.
 

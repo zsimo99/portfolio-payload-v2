@@ -2,7 +2,7 @@ import type { FormationId } from '../../state/experienceStore'
 
 /**
  * How the vertex shader treats a formation point. Packed into the 4th float of each
- * formation attribute as `role + kind * 2` (role is always in [0, 1]).
+ * formation attribute as `role + kind * 2` (role is always in [0, 1], so kinds stay decodable).
  */
 export const PointKind = {
   /** Fixed world-space point */
@@ -11,8 +11,10 @@ export const PointKind = {
   Rigid: 1,
   /** World-space point displaced by the animated wave field (floors / horizons) */
   Wave: 2,
-  /** Rigid point rendered in the violet accent colour (e.g. the monogram apex spark) */
+  /** Rigid point rendered in the violet accent colour (e.g. monogram flares) */
   RigidAccent: 3,
+  /** Rigid halftone dot: size and brightness follow the role (tone) on an even grid */
+  Halftone: 4,
 } as const
 
 export type PointKindValue = (typeof PointKind)[keyof typeof PointKind]

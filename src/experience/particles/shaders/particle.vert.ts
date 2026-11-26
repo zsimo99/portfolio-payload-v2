@@ -4,7 +4,8 @@
  *
  * Each formation attribute packs xyz + (role + kind * 2):
  *   kind 0 = world point, 1 = rigid (carried by the formation's matrix),
- *   2 = wave floor, 3 = rigid violet accent. role 0 = particle hidden in that formation.
+ *   2 = wave floor, 3 = rigid violet accent, 4 = rigid halftone dot (size follows tone on an
+ *   even grid, no size jitter). role 0 = particle hidden in that formation.
  */
 export const particleVertexShader = /* glsl */ `
   uniform float uTime;
@@ -25,6 +26,7 @@ export const particleVertexShader = /* glsl */ `
   uniform float uPointerActive;
   uniform float uOpacity;
   uniform float uGlint;
+  uniform float uDotSize;
 
   attribute float aIntroParam;
   attribute vec4 aF0;
@@ -39,6 +41,7 @@ export const particleVertexShader = /* glsl */ `
   varying float vAccent;
   varying float vTint;
   varying float vCore;
+  varying float vHalftone;
 
   vec4 formationAt(int id) {
     if (id == 0) return aF0;
@@ -53,12 +56,13 @@ export const particleVertexShader = /* glsl */ `
          + sin(xz.x * 0.83 - xz.y * 0.52 + t * 1.15) * 0.11;
   }
 
-  void resolvePoint(vec4 raw, mat4 m, vec3 shift, out vec3 p, out float role, out float accent, out float rigid) {
+  void resolvePoint(vec4 raw, mat4 m, vec3 shift, out vec3 p, out float role, out float accent, out float rigid, out float halftone) {
     float kind = floor(raw.w * 0.5);
     role = raw.w - kind * 2.0;
-    float isAccent = step(2.5, kind);
-    rigid = step(0.5, kind) * (1.0 - step(1.5, kind)) + isAccent;
-    float wave = step(1.5, kind) * (1.0 - isAccent);
+    halftone = step(3.5, kind);
+    float isAccent = step(2.5, kind) * (1.0 - halftone);
+    rigid = step(0.5, kind) * (1.0 - step(1.5, kind)) + isAccent + halftone;
+    float wave = step(1.5, kind) * (1.0 - step(2.5, kind));
     accent = isAccent;
     p = mix(raw.xyz, (m * vec4(raw.xyz, 1.0)).xyz, rigid);
     p.y += waveField(p.xz, uTime) * wave * uMotion;
@@ -69,10 +73,10 @@ export const particleVertexShader = /* glsl */ `
     vec4 rawA = formationAt(uFrom);
     vec4 rawB = formationAt(uTo);
 
-    vec3 pA; float roleA; float accentA; float rigidA;
-    vec3 pB; float roleB; float accentB; float rigidB;
-    resolvePoint(rawA, uMatFrom, uShiftFrom, pA, roleA, accentA, rigidA);
-    resolvePoint(rawB, uMatTo, uShiftTo, pB, roleB, accentB, rigidB);
+    vec3 pA; float roleA; float accentA; float rigidA; float halftoneA;
+    vec3 pB; float roleB; float accentB; float rigidB; float halftoneB;
+    resolvePoint(rawA, uMatFrom, uShiftFrom, pA, roleA, accentA, rigidA, halftoneA);
+    resolvePoint(rawB, uMatTo, uShiftTo, pB, roleB, accentB, rigidB, halftoneB);
 
     float visA = step(0.001, roleA);
     float visB = step(0.001, roleB);
@@ -126,6 +130,7 @@ export const particleVertexShader = /* glsl */ `
     float role = (roleA * wA + roleB * wB) / max(0.0001, vis);
     float accent = (accentA * wA + accentB * wB) / max(0.0001, vis);
     float rigidMix = (rigidA * wA + rigidB * wB) / max(0.0001, vis);
+    float halftoneMix = (halftoneA * wA + halftoneB * wB) / max(0.0001, vis);
 
     // Specular glint sweeping diagonally across the hero monogram
     float glintCoord = rawA.x * 0.8 + rawA.y * 0.6;
@@ -145,7 +150,10 @@ export const particleVertexShader = /* glsl */ `
 
     float viewZ = max(0.6, -mv.z);
     float coc = smoothstep(0.8, 9.0, abs(viewZ - uFocus));
-    float worldSize = mix(0.05, 0.11, role) * aSeed.y * (1.0 + accent * 0.45) * (1.0 + glint * 0.35);
+    float glowSize = mix(0.05, 0.11, role) * aSeed.y * (1.0 + accent * 0.45) * (1.0 + glint * 0.35);
+    // Halftone: dot area follows tone (size ~ sqrt), uniform grid → no per-particle size jitter
+    float halftoneSize = uDotSize * (0.15 + 0.85 * sqrt(role));
+    float worldSize = mix(glowSize, halftoneSize, halftoneMix);
     // In flight, particles shrink into fine stardust so transitions read as streams, not blobs
     float px = worldSize * uProjScale / viewZ * (1.0 + coc * 1.25) * (1.0 - bell * 0.3);
 
@@ -156,13 +164,16 @@ export const particleVertexShader = /* glsl */ `
     float nearFade = smoothstep(1.5, 4.0, viewZ);
     float farFade = 1.0 - smoothstep(24.0, 40.0, viewZ);
     float depthCue = mix(1.0, 0.42, smoothstep(-0.3, 2.4, viewZ - uFocus) * rigidMix);
-    float twinkle = 1.0 - (0.12 + 0.12 * sin(uTime * (1.1 + aSeed.w * 1.6) + aSeed.z * 6.0)) * uMotion;
+    float twinkle = 1.0 - (0.12 + 0.12 * sin(uTime * (1.1 + aSeed.w * 1.6) + aSeed.z * 6.0))
+                  * uMotion * (1.0 - 0.75 * halftoneMix);
 
-    vAlpha = vis * introFade * mix(0.2, 0.82, role) * uOpacity * nearFade * farFade * depthCue
+    float baseAlpha = mix(mix(0.2, 0.82, role), mix(0.35, 0.95, role), halftoneMix);
+    vAlpha = vis * introFade * baseAlpha * uOpacity * nearFade * farFade * depthCue
            * twinkle * tinyFade * (1.0 - bell * 0.35) / (1.0 + coc * 1.6);
     vSoft = coc;
     vAccent = accent;
     vTint = aSeed.w;
     vCore = 0.75 + role * 0.45;
+    vHalftone = halftoneMix;
   }
 `
