@@ -6,10 +6,7 @@ import { GeistSans } from 'geist/font/sans'
 import React from 'react'
 
 import { AdminBar } from '@/components/AdminBar'
-import { Footer } from '@/Footer/Component'
-import { Header } from '@/Header/Component'
 import { Providers } from '@/providers'
-import { InitTheme } from '@/providers/Theme/InitTheme'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { draftMode } from 'next/headers'
 
@@ -20,23 +17,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { isEnabled } = await draftMode()
 
   return (
-    <html className={cn(GeistSans.variable, GeistMono.variable)} lang="en" suppressHydrationWarning>
+    <html
+      className={cn(GeistSans.variable, GeistMono.variable)}
+      data-theme="dark"
+      lang="en"
+      suppressHydrationWarning
+    >
       <head>
-        <InitTheme />
         <link href="/favicon.ico" rel="icon" sizes="32x32" />
         <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
       </head>
-      <body>
+      <body className="bg-[#030303] text-[#F5F5F5] antialiased selection:bg-[#8066FF]/35 selection:text-white">
+        <a
+          href="#main-content"
+          className="visually-hidden fixed left-4 top-4 z-[100] rounded-full border border-[#B8A6FF]/60 bg-[#030303] px-5 py-2.5 text-xs font-medium tracking-wider uppercase text-white shadow-lg"
+        >
+          Skip to main content
+        </a>
         <Providers>
-          <AdminBar
-            adminBarProps={{
-              preview: isEnabled,
-            }}
-          />
-
-          <Header />
+          {isEnabled && (
+            <AdminBar
+              adminBarProps={{
+                preview: isEnabled,
+              }}
+            />
+          )}
           {children}
-          <Footer />
         </Providers>
       </body>
     </html>
@@ -45,9 +51,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 export const metadata: Metadata = {
   metadataBase: new URL(getServerSideURL()),
-  openGraph: mergeOpenGraph(),
+  title: {
+    default: 'Mohamed Zoraa — Full Stack Developer | DIGITAL MATTER',
+    template: '%s | Mohamed Zoraa',
+  },
+  description:
+    'Interactive portfolio of Mohamed Zoraa — Full Stack Developer crafting modern web architectures and immersive digital experiences.',
+  openGraph: mergeOpenGraph({
+    title: 'Mohamed Zoraa — Full Stack Developer | DIGITAL MATTER',
+    description:
+      'Interactive portfolio of Mohamed Zoraa — Full Stack Developer crafting modern web architectures and immersive digital experiences.',
+  }),
   twitter: {
     card: 'summary_large_image',
-    creator: '@payloadcms',
   },
 }

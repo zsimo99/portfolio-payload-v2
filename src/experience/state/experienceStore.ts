@@ -1,0 +1,140 @@
+/**
+ * One particle formation per scene, in scroll order:
+ * Hero (3D "ZM" monogram) → About (globe) → Expertise (DNA helix) → Projects (horizon) → Contact (portal)
+ */
+export const FORMATION_ORDER = ['monogram', 'globe', 'helix', 'horizon', 'portal'] as const
+export type FormationId = (typeof FORMATION_ORDER)[number]
+
+/** Scroll range [startY, endY] (px) over which the particles morph from scene `index` to `index + 1` */
+export interface SceneTransitionWindow {
+  startY: number
+  endY: number
+}
+
+export interface ExperienceMutableState {
+  /** Normalized global scroll progress [0..1] */
+  scrollProgress: number
+  /** Scroll velocity [-1..1] (from Lenis) */
+  scrollVelocity: number
+  /** Active discrete scene index [0..4] */
+  activeScene: number
+  /** Measured scroll windows (px) where each scene-to-scene morph happens, length = scenes - 1 */
+  transitionWindows: SceneTransitionWindow[]
+  /** Normalized pointer coordinates [-1..1] */
+  pointerX: number
+  pointerY: number
+  pointerActive: number
+  /** Hovered skill category index [-1 for none, 0..3 for categories] */
+  hoveredCluster: number
+  /** Active project index [0..N] in Scene 04 */
+  activeProjectIndex: number
+  /** Smooth section-specific particle opacity multiplier [0..1] */
+  sectionOpacityScale: number
+  /** User-controlled pause or OS prefers-reduced-motion */
+  motionPaused: boolean
+  reducedMotion: boolean
+}
+
+type Listener = () => void
+type ScrollToHandler = (target: string, offset?: number) => boolean
+
+class ExperienceController {
+  private scrollHandler: ScrollToHandler | null = null
+  public state: ExperienceMutableState = {
+    scrollProgress: 0,
+    scrollVelocity: 0,
+    activeScene: 0,
+    transitionWindows: [],
+    pointerX: 0,
+    pointerY: 0,
+    pointerActive: 0,
+    hoveredCluster: -1,
+    activeProjectIndex: 0,
+    sectionOpacityScale: 1,
+    motionPaused: false,
+    reducedMotion: false,
+  }
+
+  private listeners = new Set<Listener>()
+
+  /** Subscribe only for low-frequency UI updates (active scene nav, motion pause button) */
+  public subscribe = (listener: Listener): (() => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  public notifyUI(): void {
+    for (const listener of this.listeners) {
+      listener()
+    }
+  }
+
+  public setActiveScene(sceneIndex: number): void {
+    if (this.state.activeScene !== sceneIndex) {
+      this.state.activeScene = sceneIndex
+      this.notifyUI()
+    }
+  }
+
+  public setMotionPaused(paused: boolean): void {
+    if (this.state.motionPaused !== paused) {
+      this.state.motionPaused = paused
+      this.notifyUI()
+    }
+  }
+
+  public setReducedMotion(reduced: boolean): void {
+    if (this.state.reducedMotion !== reduced) {
+      this.state.reducedMotion = reduced
+      this.notifyUI()
+    }
+  }
+
+  public setHoveredCluster(clusterId: number): void {
+    this.state.hoveredCluster = clusterId
+  }
+
+  public setActiveProjectIndex(index: number): void {
+    this.state.activeProjectIndex = index
+  }
+
+  public setPointer(x: number, y: number, active: number): void {
+    this.state.pointerX = x
+    this.state.pointerY = y
+    this.state.pointerActive = active
+  }
+
+  public setScrollVelocity(velocity: number): void {
+    this.state.scrollVelocity = velocity
+  }
+
+  public registerScrollHandler(handler: ScrollToHandler | null): void {
+    this.scrollHandler = handler
+  }
+
+  /**
+   * Smoothly scrolls to a target selector using Lenis when active,
+   * falling back to native scrollIntoView under reduced motion or when Lenis is inactive.
+   */
+  public scrollTo(href: string, offset = -64): boolean {
+    if (typeof window === 'undefined' || !href.startsWith('#')) return false
+    if (this.scrollHandler && !this.state.reducedMotion && !this.state.motionPaused) {
+      const handled = this.scrollHandler(href, offset)
+      if (handled) return true
+    }
+    const target = document.querySelector(href)
+    if (target) {
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      target.scrollIntoView({
+        behavior: prefersReduced || this.state.motionPaused ? 'auto' : 'smooth',
+        block: 'start',
+      })
+      return true
+    }
+    return false
+  }
+}
+
+export const experienceController = new ExperienceController()
