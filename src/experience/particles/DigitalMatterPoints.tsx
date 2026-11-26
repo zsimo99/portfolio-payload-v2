@@ -162,9 +162,7 @@ function composeFormationMatrix(
       }
       // Single-column layouts put the text right over the face: keep it a soft backdrop there
       if (isMobile || f.stacked) opacity = 0.45
-      // The face turns gently (never a full spin): idle sway, pointer, and a scroll-linked glance
-      ry = (Math.sin(t * 0.35) * 0.12 + f.pointerX * 0.2 + Math.sin(scrollY * 0.0016) * 0.12) * motion
-      rx = (Math.sin(t * 0.27) * 0.03 - f.pointerY * 0.1) * motion
+      // The portrait is a flat 2D halftone print: it never rotates (no sway, pointer or scroll turn)
       break
     }
     case 'helix': {

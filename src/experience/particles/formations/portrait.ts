@@ -11,11 +11,6 @@ export function portraitGridFor(count: number): number {
   return 84
 }
 
-function smoothstep(e0: number, e1: number, v: number): number {
-  const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)))
-  return t * t * (3 - 2 * t)
-}
-
 /** Bilinear sample of the stored tone map at normalized image coords (u, v ∈ [0, 1], v down) */
 function sampleTone(tones: Uint8Array, u: number, v: number): number {
   const n = PORTRAIT_GRID
@@ -37,24 +32,9 @@ function sampleTone(tones: Uint8Array, u: number, v: number): number {
 }
 
 /**
- * Approximate bust relief (local units, +z toward the camera): ellipsoid head with a nose ridge,
- * a neck cylinder and rounded shoulders. Gives the halftone real parallax when it turns.
- */
-function reliefDepth(x: number, y: number, tone: number): number {
-  const hx = (x + 0.05) / 0.47
-  const hy = (y - 0.25) / 0.72
-  const head = 0.24 * Math.sqrt(Math.max(0, 1 - hx * hx - hy * hy))
-  const nose = 0.06 * Math.exp(-((x + 0.05) ** 2 + (y - 0.17) ** 2) / (2 * 0.07 * 0.07))
-  const neckX = (x + 0.03) / 0.33
-  const neck = y < -0.1 && y > -0.55 ? 0.12 * Math.sqrt(Math.max(0, 1 - neckX * neckX)) : 0
-  const torso = 0.16 * Math.sqrt(Math.max(0, 1 - (x / 1.05) ** 2)) * smoothstep(-0.3, -0.45, y)
-  return Math.max(head, neck, torso) + nose * smoothstep(-0.1, 0.05, y) + tone * 0.03
-}
-
-/**
- * Scene 02 — About: the owner's face as a 3D halftone dot portrait (local space x, y ∈ [-1, 1]).
- * Dot size and brightness follow the photo's tone; dark areas keep faint dots so the
- * head-and-shoulders silhouette always reads.
+ * Scene 02 — About: the owner's face as a flat 2D halftone dot portrait (local space x, y ∈ [-1, 1],
+ * z = 0; the scene never rotates it). Dot size and brightness follow the photo's tone; dark areas
+ * keep faint dots so the head-and-shoulders silhouette always reads.
  */
 export function generatePortraitFormation(ctx: FormationContext): FormationPoints {
   const out = new FormationPoints('portrait', [3.5, -0.2, 0], 2.7)
@@ -67,9 +47,7 @@ export function generatePortraitFormation(ctx: FormationContext): FormationPoint
       const v = (row + 0.5) / grid
       const tone = sampleTone(tones, u, v)
       if (tone <= 0.02) continue
-      const x = u * 2 - 1
-      const y = 1 - v * 2
-      out.push(x, y, reliefDepth(x, y, tone), tone, PointKind.Halftone)
+      out.push(u * 2 - 1, 1 - v * 2, 0, tone, PointKind.Halftone)
     }
   }
 

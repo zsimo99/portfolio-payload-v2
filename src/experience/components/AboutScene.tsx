@@ -177,7 +177,7 @@ export const AboutScene: React.FC<AboutSceneProps> = ({
         </div>
 
         {/*
-          Right negative-space stage for the 3D halftone dot portrait (rendered by the WebGL
+          Right negative-space stage for the 2D halftone dot portrait (rendered by the WebGL
           particle engine). The CMS `profileImage` is intentionally not shown here so the photo
           card doesn't cover the dot portrait.
         */}

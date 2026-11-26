@@ -3,7 +3,7 @@
 ## 1. Project Overview & Purpose
 **DIGITAL MATTER** is an interactive, dark-cinematic (`#030303`) 3D developer portfolio built for **Mohamed Zoraa — Full Stack Developer**.
 
-- **Core Experience**: A continuous single-page scroll journey powered by a custom GPU 3D particle morphing engine (Three.js + React Three Fiber + GLSL + GSAP `ScrollTrigger` + Lenis) that transforms thousands of glowing white/violet particles through five scene formations — a 3D extruded **"ZM" ligature monogram** (double-line Z whose diagonal carries the M's double V and right legs) over a wave floor, a 3D halftone dot portrait of the owner, a DNA double helix, a calm horizon floor and a gyroscope portal — as the visitor scrolls.
+- **Core Experience**: A continuous single-page scroll journey powered by a custom GPU 3D particle morphing engine (Three.js + React Three Fiber + GLSL + GSAP `ScrollTrigger` + Lenis) that transforms thousands of glowing white/violet particles through five scene formations — a 3D extruded **"ZM" ligature monogram** (double-line Z whose diagonal carries the M's double V and right legs) over a wave floor, a flat 2D halftone dot portrait of the owner (never rotates), a DNA double helix, a calm horizon floor and a gyroscope portal — as the visitor scrolls.
 - **Content Architecture**: Unified with **Payload CMS 3** inside the same Next.js App Router codebase. Payload manages all portfolio copy, projects, skills, career/education history, media uploads, and SEO metadata; the frontend controls rendering and animation independently.
 - **Template Heritage**: Initialized from the official Payload 3 Website Template. Unused template routes/collections (`Pages`, `Posts`, `Categories`, `Header`, `Footer`, `/posts`, `/search`, `/[slug]`) remain intact alongside the active `Portfolio` collections and globals.
 
@@ -71,7 +71,7 @@ src/
     │       ├── index.ts              # Builds all 5 formations + spatially coherent particle assignment + intro offsets
     │       ├── monogram.ts           # 3D extrusion of the "ZM" ligature measured from the brand artwork (edges, faces, flares)
     │       ├── sceneFormations.ts    # monogram+floor, helix, horizon, portal generators
-    │       ├── portrait.ts           # About: halftone dot portrait sampled from portraitData + bust relief
+    │       ├── portrait.ts           # About: flat 2D halftone dot portrait sampled from portraitData
     │       ├── portraitData.ts       # 160x160 base64 tone map of the owner's photo (generated offline)
     │       └── types.ts              # FormationPoints builder, PointKind packing, seededRandom
     └── components/
@@ -119,7 +119,7 @@ src/
   - `NavigationBar`: "ZM" ligature monogram (or CMS logo), scene-synced nav links (`Home`, `About`, `Expertise`, `Projects`, `Contact`), `Let's Talk` CTA, and native `<dialog closedby="any">` mobile drawer.
   - `ViewportHUD`: Desktop left telemetry rail (`01–05`), bottom availability badge, social icon buttons, and WCAG 2.2.2 **Pause/Play particle motion** toggle.
   - **Scene 01 (`HeroScene`)**: Orbital hairline arc, `"Turning Ideas Into Digital Reality"` headline, CTAs, and the 3D particle "ZM" ligature monogram over a wave floor. Desktop (`lg+`): two columns — copy left-aligned in the 1380px container, monogram + orbit ring centred in the right column (`HERO_STAGE_CENTER` = 73.5% of the container, shared by `HeroScene` and `DigitalMatterPoints`). Below `lg`: stacked, copy on top and monogram underneath.
-  - **Scene 02 (`AboutScene`)**: Left column narrative, Coordinates/Discipline strip, approach pillars, and CMS Experience/Education ledgers; right column open negative space framing the 3D halftone dot portrait (dimmed on single-column layouts). The CMS `about.profileImage` is kept in data but intentionally not rendered here, so it doesn't cover the portrait.
+  - **Scene 02 (`AboutScene`)**: Left column narrative, Coordinates/Discipline strip, approach pillars, and CMS Experience/Education ledgers; right column open negative space framing the flat 2D halftone dot portrait (static, never rotates; dimmed on single-column layouts). The CMS `about.profileImage` is kept in data but intentionally not rendered here, so it doesn't cover the portrait.
   - **Scene 03 (`ExpertiseScene`)**: Dimmed DNA double helix (twists with scroll) behind typographic domain rows (`React`, `Next.js`, `TypeScript`, `JavaScript`, `Node.js`, `Express`, `Java`, `Spring Boot`, `PostgreSQL`, `MongoDB`) without skill cards or progress bars.
   - **Scene 04 (`ProjectsScene`)**: Alternating editorial spreads (`EventHive`, `Dev Blog`, `Promptobia`). Renders CMS `coverImage` via Payload `<Media />`, or a generative SVG wireframe stage when no image is uploaded yet. `"Inspect Case Study"` opens a native `<dialog closedby="any">` modal with light-dismiss fallback.
   - **Scene 05 (`ContactScene`)**: Gyroscope portal rings finale, `mailto:` CTA, one-click email copy with `aria-live="polite"` feedback, social links, and footer colophon.
