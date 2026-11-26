@@ -37,16 +37,25 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ settings }) => {
       id="hero"
       className="relative flex min-h-[105dvh] w-full flex-col items-center justify-start overflow-hidden px-6 pt-20 pb-[44vh] md:px-12 md:pt-22 md:pb-[48vh] lg:min-h-dvh lg:justify-center lg:px-0 lg:pt-24 lg:pb-16"
     >
-      {/* Subtle Celestial Orbital Hairline Arc & Apex Star Flare (from hero art direction) */}
+      {/*
+        Subtle celestial orbital hairline arc. Stacked layouts: centred behind the copy.
+        Desktop (lg+): frames the 3D "ZM" monogram in the right column of the 1380px container
+        (the particle engine uses the same HERO_STAGE_CENTER = 73.5%).
+      */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[9%] -z-0 h-[540px] w-[540px] -translate-x-1/2 rounded-full border border-white/[0.065] sm:h-[680px] sm:w-[680px] md:h-[780px] md:w-[780px]"
-        style={{
-          maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.32) 55%, transparent 78%)',
-          WebkitMaskImage:
-            'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.32) 55%, transparent 78%)',
-        }}
-      />
+        className="pointer-events-none absolute inset-0 mx-auto lg:max-w-[1380px]"
+      >
+        <div
+          className="pointer-events-none absolute left-1/2 top-[9%] -z-0 h-[540px] w-[540px] -translate-x-1/2 rounded-full border border-white/[0.065] sm:h-[680px] sm:w-[680px] md:h-[780px] md:w-[780px] lg:top-[52%] lg:left-[73.5%] lg:h-[min(80vh,720px)] lg:w-[min(80vh,720px)] lg:-translate-y-1/2"
+          style={{
+            maskImage:
+              'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.32) 55%, transparent 78%)',
+            WebkitMaskImage:
+              'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.32) 55%, transparent 78%)',
+          }}
+        />
+      </div>
 
       {/* Copy column: centred when stacked, left column of the 1380px grid on desktop */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-col items-center lg:items-start lg:px-14">
