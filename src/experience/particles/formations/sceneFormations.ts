@@ -48,7 +48,10 @@ function sampleFloor(
 /** Scene 01 — Hero: the 3D extruded "ZM" ligature monogram hovering above a flowing particle floor */
 export function generateMonogramFormation(ctx: FormationContext): FormationPoints {
   const { count, cols, rows, isMobile } = ctx
-  const out = new FormationPoints('monogram', [0, -2.1, 1.2], 1.0)
+  // Nominal placement for coherent particle assignment: right column on desktop, below the copy on phones
+  const out = isMobile
+    ? new FormationPoints('monogram', [0, -1.65, 1.2], 0.83)
+    : new FormationPoints('monogram', [3.1, -0.15, 1.2], 1.5)
 
   const floorRows = Math.max(16, Math.floor(rows * (isMobile ? 0.48 : 0.58)))
   const floorCols = cols

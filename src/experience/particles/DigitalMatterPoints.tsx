@@ -20,6 +20,10 @@ export const CAMERA_Z = 11
 export const CAMERA_FOV = 42
 const HALF_FOV_TAN = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2))
 const LAST_SEGMENT = FORMATION_ORDER.length - 2
+/** Must match the `max-w-[1380px]` content container used by the scenes */
+const CONTENT_MAX_WIDTH = 1380
+/** Horizontal centre of the hero's 3D stage column within that container (matches the orbit ring) */
+const HERO_STAGE_CENTER = 0.735
 /** Hero monogram assembly: linear clock, per-particle easing/stagger happens in the shader */
 const INTRO_DELAY = 0.25
 const INTRO_DURATION = 3.4
@@ -60,6 +64,8 @@ interface FrameInputs {
   isMobile: boolean
   /** Viewport below the `lg` breakpoint, where scene layouts collapse to one column */
   stacked: boolean
+  /** Canvas width in CSS px (for aligning with the 1380px content container) */
+  viewportPx: number
   motion: number
 }
 
@@ -95,12 +101,32 @@ function composeFormationMatrix(
       z = 1.2
       const h = f.visH(z)
       const w = f.visW(z)
-      s = Math.min(
-        (h * (isMobile ? 0.22 : 0.27)) / MONOGRAM_SIZE.height,
-        (w * (isMobile ? 0.84 : 0.55)) / MONOGRAM_SIZE.width,
-      )
-      y = h * (0.5 - (isMobile ? 0.72 : 0.75)) + Math.sin(t * 0.9) * 0.05 * motion
-      ry = (Math.sin(t * 0.42) * 0.42 + f.pointerX * 0.32) * motion + scrollTurn * 0.6
+      const bob = Math.sin(t * 0.9) * 0.05 * motion
+      let yawBase = 0
+      if (isMobile || f.stacked) {
+        // Stacked hero: copy on top, monogram centred underneath
+        s = Math.min(
+          (h * (isMobile ? 0.22 : 0.27)) / MONOGRAM_SIZE.height,
+          (w * (isMobile ? 0.84 : 0.55)) / MONOGRAM_SIZE.width,
+        )
+        y = h * (0.5 - (isMobile ? 0.72 : 0.75)) + bob
+      } else {
+        // Two-column hero (lg+): copy on the left, monogram centred in the right column of the
+        // same 1380px container the copy aligns to (so it never drifts out on wide screens),
+        // turned slightly toward the copy for a three-quarter view
+        const containerPx = Math.min(f.viewportPx, CONTENT_MAX_WIDTH)
+        const containerShare = containerPx / Math.max(1, f.viewportPx)
+        const columnCenter =
+          ((f.viewportPx - containerPx) / 2 + containerPx * HERO_STAGE_CENTER) / f.viewportPx
+        s = Math.min(
+          (h * 0.4) / MONOGRAM_SIZE.height,
+          (w * containerShare * 0.38) / MONOGRAM_SIZE.width,
+        )
+        x = (columnCenter - 0.5) * w
+        y = -h * 0.02 + bob
+        yawBase = -0.16
+      }
+      ry = yawBase + (Math.sin(t * 0.42) * 0.42 + f.pointerX * 0.32) * motion + scrollTurn * 0.6
       rx = (0.06 + Math.sin(t * 0.33) * 0.07 - f.pointerY * 0.16) * motion
       focus = CAMERA_Z - z
       break
@@ -171,7 +197,11 @@ function composeFormationMatrix(
   return { focus, scale: s, opacity }
 }
 
-export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, rows, isMobile }) => {
+export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
+  cols,
+  rows,
+  isMobile,
+}) => {
   const count = cols * rows
   const portraitGrid = portraitGridFor(count)
   const materialRef = useRef<THREE.ShaderMaterial>(null)
@@ -277,6 +307,7 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, 
       pointerY: p.y,
       isMobile,
       stacked: size.width < 1024,
+      viewportPx: size.width,
       motion,
     }
     const fromId = FORMATION_ORDER[segment]
@@ -309,7 +340,12 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({ cols, 
     u.uPointerActive.value = p.active
 
     const formationOpacity = THREE.MathUtils.lerp(placedFrom.opacity, placedTo.opacity, morph)
-    opacityRef.current = damp(opacityRef.current, ctrl.sectionOpacityScale * formationOpacity, 6, dt)
+    opacityRef.current = damp(
+      opacityRef.current,
+      ctrl.sectionOpacityScale * formationOpacity,
+      6,
+      dt,
+    )
     u.uOpacity.value = opacityRef.current
 
     // Glint sweeps across the "ZM" monogram for ~2.6s every 6.5s
