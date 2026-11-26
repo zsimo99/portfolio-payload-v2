@@ -34,6 +34,17 @@ interface DigitalMatterPointsProps {
   isMobile: boolean
 }
 
+let desktopQuery: MediaQueryList | null = null
+/**
+ * Same test as Tailwind's `lg` breakpoint. Media queries include the scrollbar while the canvas
+ * width does not, so comparing the canvas width would disagree with the CSS layout near 1024px.
+ */
+function isDesktopLayout(): boolean {
+  if (typeof window === 'undefined') return true
+  desktopQuery ??= window.matchMedia('(min-width: 1024px)')
+  return desktopQuery.matches
+}
+
 /** Frame-rate independent exponential smoothing */
 function damp(current: number, target: number, lambda: number, dt: number): number {
   return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt))
@@ -306,7 +317,7 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
       pointerX: p.x,
       pointerY: p.y,
       isMobile,
-      stacked: size.width < 1024,
+      stacked: !isDesktopLayout(),
       viewportPx: size.width,
       motion,
     }
