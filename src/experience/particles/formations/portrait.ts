@@ -14,7 +14,7 @@ export function portraitGridFor(count: number): number {
 
 /**
  * Samples the stored map at normalized image coords (u, v ∈ [0, 1], v down): bilinear tone in
- * [0, 1] (bytes are `1 + tone * 254`; 0 = outside the silhouette).
+ * [0, 1] (bytes are `1 + tone * 254`; 0 would mark a cell outside the picture).
  */
 function sampleTone(tones: Uint8Array, u: number, v: number): number {
   const n = PORTRAIT_GRID
@@ -24,7 +24,7 @@ function sampleTone(tones: Uint8Array, u: number, v: number): number {
   const y0 = Math.floor(y)
   const x1 = Math.min(n - 1, x0 + 1)
   const y1 = Math.min(n - 1, y0 + 1)
-  // Silhouette edge: if any neighbour is outside, stay outside (keeps the outline crisp)
+  // Picture edge: if any neighbour is outside, stay outside (keeps the outline crisp)
   if (!tones[y0 * n + x0] || !tones[y0 * n + x1] || !tones[y1 * n + x0] || !tones[y1 * n + x1]) {
     return 0
   }
