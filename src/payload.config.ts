@@ -18,6 +18,7 @@ import { About } from './globals/About'
 import { Contact } from './globals/Contact'
 import { SiteSettings } from './globals/SiteSettings'
 import { Header } from './Header/config'
+import { migrations } from './migrations'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
@@ -61,6 +62,9 @@ export default buildConfig({
   editor: defaultLexical,
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
+    // In production Payload runs any pending migrations (src/migrations) when it connects,
+    // so a fresh hosted database gets the portfolio content without a manual step
+    prodMigrations: migrations,
   }),
   collections: [
     Projects,
