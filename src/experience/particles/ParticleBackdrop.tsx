@@ -8,8 +8,11 @@ import {
   PARTICLES_SCROLL_LOCK,
 } from '../state/experienceStore'
 
-/** Longest the page waits for the particle engine before scrolling is allowed anyway */
-const PARTICLES_SCROLL_LOCK_MAX_MS = 3500
+/**
+ * Longest the page waits for the particle engine before scrolling is allowed anyway. Only a safety
+ * net for broken devices: a cold first load can take several seconds to reach the first frame
+ */
+const PARTICLES_SCROLL_LOCK_MAX_MS = 10000
 
 const DynamicParticleCanvas = dynamic(
   () => import('./ParticleCanvas').then((mod) => mod.ParticleCanvas),

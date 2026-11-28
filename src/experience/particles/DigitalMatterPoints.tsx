@@ -35,8 +35,11 @@ const INTRO_DURATION = 3.4
  * when the page opens on the hero.
  */
 const HERO_FORMED_INTRO = 0.94
-/** Safety release for the hero lock (slow devices run the intro clock slower than real time) */
-const HERO_LOCK_MAX_MS = (INTRO_DELAY + INTRO_DURATION) * 1000 + 1500
+/**
+ * Safety release for the hero lock. Below 10 fps the intro clock (capped at 0.1s per frame) runs
+ * slower than real time, so allow about twice the intro
+ */
+const HERO_LOCK_MAX_MS = (INTRO_DELAY + INTRO_DURATION) * 2000 + 1000
 
 interface DigitalMatterPointsProps {
   cols: number
