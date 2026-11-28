@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 const SCREENSHOT_DIR = process.env.PORTFOLIO_SCREENSHOT_DIR || ''
 
 test.describe('DIGITAL MATTER Portfolio Experience', () => {
-  test('renders all 5 scroll-driven scenes, WebGL canvas, case study dialog, and CMS content', async ({
+  test('renders all 5 scroll-driven scenes, WebGL canvas, case study page, and CMS content', async ({
     page,
   }) => {
     // Full 5-scene journey under SwiftShader (software WebGL) takes ~40s
@@ -70,7 +70,7 @@ test.describe('DIGITAL MATTER Portfolio Experience', () => {
       await page.screenshot({ path: `${SCREENSHOT_DIR}/scene_03_expertise.png` })
     }
 
-    // Scene 04: Selected Projects & Native <dialog> Case Study Modal
+    // Scene 04: Selected Projects & shared-image transition to the case-study page
     await page.locator('#projects').scrollIntoViewIfNeeded()
     await page.waitForTimeout(1200)
     await expect(page.getByRole('heading', { name: 'EventHive' })).toBeVisible()
@@ -84,14 +84,17 @@ test.describe('DIGITAL MATTER Portfolio Experience', () => {
     await page.getByRole('heading', { name: 'EventHive' }).scrollIntoViewIfNeeded()
     await page.waitForTimeout(400)
 
-    await page.getByRole('button', { name: /Inspect EventHive case study/i }).click()
-    const modal = page.locator('dialog[open]')
-    await expect(modal).toBeVisible()
+    await page.getByRole('link', { name: /Inspect EventHive case study/i }).click()
+    await expect(page).toHaveURL(/\/projects\/eventhive$/)
+    await expect(page.locator('h1')).toHaveText('EventHive')
+    // The flying copy hands over to the real hero and is removed
+    await expect(page.locator('[data-project-hero="eventhive"]')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-project-transition', /.*/)
     if (SCREENSHOT_DIR) {
-      await page.screenshot({ path: `${SCREENSHOT_DIR}/scene_04b_case_study_modal.png` })
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/scene_04b_case_study_page.png` })
     }
-    await page.keyboard.press('Escape')
-    await expect(modal).toBeHidden()
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'EventHive' })).toBeVisible()
 
     // Scene 05: Contact
     await page.locator('#contact').scrollIntoViewIfNeeded()
