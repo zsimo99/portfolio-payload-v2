@@ -107,6 +107,14 @@ class ExperienceController {
     }
   }
 
+  /** Engine readiness also drives UI (hero loader), so changes notify subscribers */
+  public setParticlesReady(ready: boolean): void {
+    if (this.state.particlesReady !== ready) {
+      this.state.particlesReady = ready
+      this.notifyUI()
+    }
+  }
+
   public setReducedMotion(reduced: boolean): void {
     if (this.state.reducedMotion !== reduced) {
       this.state.reducedMotion = reduced
@@ -184,6 +192,7 @@ class ExperienceController {
       window.addEventListener('touchmove', block, options)
       window.addEventListener('keydown', blockKeys, options)
       document.documentElement.setAttribute('data-scroll-locked', '')
+      this.notifyUI()
       this.releaseScrollBlockers = () => {
         window.removeEventListener('wheel', block, options)
         window.removeEventListener('touchmove', block, options)
@@ -193,6 +202,7 @@ class ExperienceController {
     } else if (!locked && this.releaseScrollBlockers) {
       this.releaseScrollBlockers()
       this.releaseScrollBlockers = null
+      this.notifyUI()
     }
   }
 

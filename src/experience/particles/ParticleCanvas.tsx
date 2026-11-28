@@ -61,7 +61,7 @@ function detectWebGLSupport(): boolean {
 /** Static aura when WebGL is unavailable: there is no 3D model to wait for, so free scrolling */
 const NoWebGLBackdrop: React.FC = () => {
   useEffect(() => {
-    experienceController.state.particlesReady = true
+    experienceController.setParticlesReady(true)
     experienceController.unlockScroll(PARTICLES_SCROLL_LOCK)
   }, [])
 

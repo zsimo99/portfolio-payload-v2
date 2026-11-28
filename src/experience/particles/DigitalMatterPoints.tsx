@@ -315,7 +315,7 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
     // windows are measured, so this frame shows the right model: release the scroll lock
     const settling = !ctrl.particlesReady
     if (settling && (ctrl.transitionWindows.length > 0 || ++settleFramesRef.current > 90)) {
-      ctrl.particlesReady = true
+      experienceController.setParticlesReady(true)
       // Opening on the hero: the right model is the assembled "ZM", so keep scrolling locked
       // through the intro (taken before the first-frame lock is released, so there is no gap)
       if (!reduced && target < 0.5) {

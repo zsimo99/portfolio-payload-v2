@@ -34,7 +34,7 @@ export const ParticleBackdrop: React.FC = () => {
     // Take over from the inline pre-hydration lock (root layout, scroll/preHydrationScrollLock.ts)
     ;(window as Window & { __dmReleasePreLock?: () => void }).__dmReleasePreLock?.()
     return () => {
-      experienceController.state.particlesReady = false
+      experienceController.setParticlesReady(false)
       experienceController.unlockScroll(PARTICLES_SCROLL_LOCK)
       experienceController.unlockScroll(HERO_INTRO_SCROLL_LOCK)
     }
