@@ -59,9 +59,10 @@ src/
     ├── state/experienceStore.ts      # Mutable 60fps controller + minimal pub/sub for discrete UI state
     ├── scroll/
     │   ├── SmoothScrollProvider.tsx  # Lenis smooth scroll synced onto gsap.ticker
+    │   ├── preHydrationScrollLock.ts # Inline <head> script: home page can't scroll before the app hydrates
     │   └── ScrollChoreographer.tsx   # GSAP ScrollTrigger mapping scroll -> formations, scenes & section opacity
     ├── transitions/
-    │   └── projectTransition.ts      # Shared-image card → case-study page transition (GSAP, fixed overlay copy)
+    │   └── projectTransition.ts      # Shared-image card ⇄ case-study page transitions (GSAP, fixed overlay copy)
     ├── particles/
     │   ├── ParticleBackdrop.tsx      # Dynamic client-only wrapper (`ssr: false`)
     │   ├── ParticleCanvas.tsx        # R3F <Canvas>, device GPU tiering, pointer tracking, WebGL fallback
@@ -85,7 +86,7 @@ src/
         ├── ExpertiseScene.tsx        # Scene 03 — Typographic technical stack (#expertise)
         ├── ProjectsScene.tsx         # Scene 04 — Case study spreads; picture, title and CTA open the case-study page (#projects)
         ├── ProjectVisual.tsx         # Project picture (CMS cover or generative stage), shared by the card and the case-study hero
-        ├── ProjectLink.tsx           # Link to /projects/[slug] that runs the shared-image page transition
+        ├── ProjectLink.tsx           # ProjectLink (card → page) and ProjectBackLink ("Back to Selected Works" → card)
         └── ContactScene.tsx          # Scene 05 — Contact CTA, copy-email & footer colophon (#contact)
 ```
 
@@ -113,6 +114,7 @@ src/
    - The hero intro (`uIntro`, 3.4s linear clock started on the canvas' first rendered frame) draws the monogram strokes in order (`aIntroParam` = arc length: Z first, then the M) while the floor rises; a specular glint periodically sweeps across the logo.
 4. **Scroll Choreography (`SmoothScrollProvider.tsx` & `ScrollChoreographer.tsx`)**:
    - Lenis runs with `autoRaf: false` on `gsap.ticker` (`lerp: 0.085`), bypassing `<dialog>` / `[data-lenis-prevent]` elements and yielding to native scroll when `prefers-reduced-motion: reduce` or `motionPaused` is active.
+   - **Scroll lock** (`experienceController.lockScroll/unlockScroll`, named holders with safety timeouts): blocks wheel, touch and scroll keys (capture phase, ahead of Lenis; the scrollbar stays, so no layout shift). On the home page it is held from the first paint (inline `<head>` script) until the particle engine renders the formation for the current section, and, when opening on the hero, until the "ZM" intro has assembled (`HERO_FORMED_INTRO`); also held during project page transitions.
    - `ScrollChoreographer` measures the real section offsets (on refresh, resize and `#main-content` ResizeObserver) into `transitionWindows`: each morph runs while the next section's top travels from the bottom of the viewport to ~22% from the top, so each shape is fully formed while its section is read. The frame loop maps `window.scrollY` onto a continuous timeline `[0..4]`; the outgoing shape drifts up with the page while the next rises into place, and rigid shapes also rotate with scroll.
    - A scrubbed `ScrollTrigger` on `#expertise` attenuates `sectionOpacityScale` (`uOpacity`) to `0.42` via a cosine bell while inside that section.
 
@@ -125,7 +127,7 @@ src/
   - **Scene 01 (`HeroScene`)**: Orbital hairline arc, `"Turning Ideas Into Digital Reality"` headline, CTAs, and the 3D particle "ZM" ligature monogram over a wave floor. Desktop (`lg+`): two columns — copy left-aligned in the 1380px container, monogram + orbit ring centred in the right column (`HERO_STAGE_CENTER` = 73.5% of the container, shared by `HeroScene` and `DigitalMatterPoints`). Below `lg`: stacked, copy on top and monogram underneath.
   - **Scene 02 (`AboutScene`)**: Left column narrative, Coordinates/Discipline strip, approach pillars, and CMS Experience/Education ledgers; right column open negative space framing the flat 2D halftone dot portrait (static, never rotates; dimmed on single-column layouts). The CMS `about.profileImage` is kept in data but intentionally not rendered here, so it doesn't cover the portrait.
   - **Scene 03 (`ExpertiseScene`)**: Dimmed DNA double helix (twists with scroll) behind typographic domain rows (`React`, `Next.js`, `TypeScript`, `JavaScript`, `Node.js`, `Express`, `Java`, `Spring Boot`, `PostgreSQL`, `MongoDB`) without skill cards or progress bars.
-  - **Scene 04 (`ProjectsScene`)**: Alternating editorial spreads (`EventHive`, `Dev Blog`, `Promptobia`). Renders CMS `coverImage` via Payload `<Media />`, or a generative SVG wireframe stage when no image is uploaded yet. Clicking a project's picture, title or `"Inspect Case Study"` opens `/projects/[slug]` with a shared-image transition (`transitions/projectTransition.ts`): a fixed copy of the card's picture holds while the page fades to black and the route changes, then glides into the case-study page's hero (same `ProjectVisual`, 16:10) as the new page fades in. `<html data-project-transition>` hides the real card/hero meanwhile. Plain navigation for new-tab clicks and `prefers-reduced-motion`.
+  - **Scene 04 (`ProjectsScene`)**: Alternating editorial spreads (`EventHive`, `Dev Blog`, `Promptobia`). Renders CMS `coverImage` via Payload `<Media />`, or a generative SVG wireframe stage when no image is uploaded yet. Clicking a project's picture, title or `"Inspect Case Study"` opens `/projects/[slug]` with a shared-image transition (`transitions/projectTransition.ts`): a fixed copy of the card's picture holds while the page fades to black and the route changes, then glides into the case-study page's hero (same `ProjectVisual`, 16:10) as the new page fades in. `<html data-project-transition>` hides the real card/hero meanwhile. "Back to Selected Works" runs it in reverse: the home page is scrolled so the card sits where it was when the visitor left (centred after a direct visit), and the hero flies back into the card once the particle engine is ready. Plain navigation for new-tab clicks and `prefers-reduced-motion`.
   - **Scene 05 (`ContactScene`)**: Gyroscope portal rings finale, `mailto:` CTA, one-click email copy with `aria-live="polite"` feedback, social links, and footer colophon.
 - **`/projects/[slug]` (`src/app/(frontend)/projects/[slug]/page.tsx`)**: Statically generated (`generateStaticParams`) standalone case study view with Live Preview support.
 
