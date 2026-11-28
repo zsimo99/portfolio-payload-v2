@@ -60,6 +60,8 @@ src/
     ├── scroll/
     │   ├── SmoothScrollProvider.tsx  # Lenis smooth scroll synced onto gsap.ticker
     │   └── ScrollChoreographer.tsx   # GSAP ScrollTrigger mapping scroll -> formations, scenes & section opacity
+    ├── transitions/
+    │   └── projectTransition.ts      # Shared-image card → case-study page transition (GSAP, fixed overlay copy)
     ├── particles/
     │   ├── ParticleBackdrop.tsx      # Dynamic client-only wrapper (`ssr: false`)
     │   ├── ParticleCanvas.tsx        # R3F <Canvas>, device GPU tiering, pointer tracking, WebGL fallback
@@ -81,7 +83,9 @@ src/
         ├── HeroScene.tsx             # Scene 01 — Introduction (#hero)
         ├── AboutScene.tsx            # Scene 02 — About, Pillars, Experience & Education (#about)
         ├── ExpertiseScene.tsx        # Scene 03 — Typographic technical stack (#expertise)
-        ├── ProjectsScene.tsx         # Scene 04 — Case study spreads + native <dialog> modal (#projects)
+        ├── ProjectsScene.tsx         # Scene 04 — Case study spreads; picture, title and CTA open the case-study page (#projects)
+        ├── ProjectVisual.tsx         # Project picture (CMS cover or generative stage), shared by the card and the case-study hero
+        ├── ProjectLink.tsx           # Link to /projects/[slug] that runs the shared-image page transition
         └── ContactScene.tsx          # Scene 05 — Contact CTA, copy-email & footer colophon (#contact)
 ```
 
@@ -121,7 +125,7 @@ src/
   - **Scene 01 (`HeroScene`)**: Orbital hairline arc, `"Turning Ideas Into Digital Reality"` headline, CTAs, and the 3D particle "ZM" ligature monogram over a wave floor. Desktop (`lg+`): two columns — copy left-aligned in the 1380px container, monogram + orbit ring centred in the right column (`HERO_STAGE_CENTER` = 73.5% of the container, shared by `HeroScene` and `DigitalMatterPoints`). Below `lg`: stacked, copy on top and monogram underneath.
   - **Scene 02 (`AboutScene`)**: Left column narrative, Coordinates/Discipline strip, approach pillars, and CMS Experience/Education ledgers; right column open negative space framing the flat 2D halftone dot portrait (static, never rotates; dimmed on single-column layouts). The CMS `about.profileImage` is kept in data but intentionally not rendered here, so it doesn't cover the portrait.
   - **Scene 03 (`ExpertiseScene`)**: Dimmed DNA double helix (twists with scroll) behind typographic domain rows (`React`, `Next.js`, `TypeScript`, `JavaScript`, `Node.js`, `Express`, `Java`, `Spring Boot`, `PostgreSQL`, `MongoDB`) without skill cards or progress bars.
-  - **Scene 04 (`ProjectsScene`)**: Alternating editorial spreads (`EventHive`, `Dev Blog`, `Promptobia`). Renders CMS `coverImage` via Payload `<Media />`, or a generative SVG wireframe stage when no image is uploaded yet. `"Inspect Case Study"` opens a native `<dialog closedby="any">` modal with light-dismiss fallback.
+  - **Scene 04 (`ProjectsScene`)**: Alternating editorial spreads (`EventHive`, `Dev Blog`, `Promptobia`). Renders CMS `coverImage` via Payload `<Media />`, or a generative SVG wireframe stage when no image is uploaded yet. Clicking a project's picture, title or `"Inspect Case Study"` opens `/projects/[slug]` with a shared-image transition (`transitions/projectTransition.ts`): a fixed copy of the card's picture holds while the page fades to black and the route changes, then glides into the case-study page's hero (same `ProjectVisual`, 16:10) as the new page fades in. `<html data-project-transition>` hides the real card/hero meanwhile. Plain navigation for new-tab clicks and `prefers-reduced-motion`.
   - **Scene 05 (`ContactScene`)**: Gyroscope portal rings finale, `mailto:` CTA, one-click email copy with `aria-live="polite"` feedback, social links, and footer colophon.
 - **`/projects/[slug]` (`src/app/(frontend)/projects/[slug]/page.tsx`)**: Statically generated (`generateStaticParams`) standalone case study view with Live Preview support.
 
