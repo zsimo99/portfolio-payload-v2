@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React from 'react'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
@@ -9,6 +8,7 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 import { NavigationBar } from '@/experience/components/NavigationBar'
+import { ProjectBackLink } from '@/experience/components/ProjectLink'
 import { ProjectVisual } from '@/experience/components/ProjectVisual'
 import { SmoothScrollProvider } from '@/experience/scroll/SmoothScrollProvider'
 import { getPortfolioData, getProjectBySlug } from '@/lib/portfolio/queries'
@@ -48,13 +48,13 @@ export default async function ProjectCaseStudyPage({ params }: Args) {
       />
 
       <main id="main-content" className="mx-auto max-w-[1120px] px-6 pt-32 pb-28 md:px-12 md:pt-40">
-        <Link
-          href="/#projects"
+        <ProjectBackLink
+          slug={project.slug}
           className="inline-flex items-center gap-2 font-mono text-xs tracking-[0.18em] uppercase text-[#858585] transition-colors hover:text-[#B8A6FF]"
         >
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
           <span>Back to Selected Works</span>
-        </Link>
+        </ProjectBackLink>
 
         {/* Hero visual: the same picture as the home page card, which flies here on navigation */}
         <ProjectVisual project={project} index={index} variant="hero" priority className="mt-8" />

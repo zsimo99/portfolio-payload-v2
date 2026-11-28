@@ -1,16 +1,21 @@
 import gsap from 'gsap'
 
 /**
- * Shared-image page transition from a project card to its case-study page.
+ * Shared-image page transitions between a project card (home page, #projects) and its
+ * case-study page hero, in both directions.
  *
- * 1. A copy of the card's visual is pinned over the card (fixed, above everything) and the page
- *    behind it fades to the background colour.
+ * 1. A copy of the clicked visual is pinned over it (fixed, above everything) and the page behind
+ *    it fades to the background colour.
  * 2. The route changes underneath while the copy stays on screen.
- * 3. Once the project page's hero visual is in the DOM, the copy glides into its exact box while the
- *    new page fades in around it; the real hero then takes over and the copy is removed.
+ * 3. Once the destination visual is in place, the copy glides into its exact box while the new page
+ *    fades in around it; the real visual then takes over and the copy is removed.
+ *
+ * Going back, the home page is first scrolled so the card sits where it was when the visitor left
+ * (or centred), and the card's scroll-reveal slide-in is accounted for so the copy lands on the
+ * card's final position.
  *
  * While it runs, `<html data-project-transition>` hides every real project visual (CSS in
- * globals.css), so the card and the hero never show twice.
+ * globals.css), so the picture never shows twice.
  */
 
 const ACTIVE_ATTR = 'data-project-transition'
@@ -18,8 +23,12 @@ const BACKGROUND = '#030303'
 const COVER_DURATION = 0.4
 const GLIDE_DURATION = 1.05
 const TARGET_TIMEOUT_MS = 5000
+/** Keeps a returning card clear of the fixed navigation bar */
+const MIN_CARD_TOP = 96
 
 let running = false
+/** Viewport top of each card when the visitor last left it, to put it back in the same place */
+const cardViewportTop = new Map<string, number>()
 
 export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,25 +38,69 @@ export function isProjectTransitionRunning(): boolean {
   return running
 }
 
-/** Resolves with the project page's hero visual once it is mounted and the page has scrolled to the top */
-function waitForHero(slug: string, timeoutMs: number): Promise<HTMLElement | null> {
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+const sameRect = (a: DOMRect, b: DOMRect) =>
+  Math.abs(a.left - b.left) < 0.5 &&
+  Math.abs(a.top - b.top) < 0.5 &&
+  Math.abs(a.width - b.width) < 0.5 &&
+  Math.abs(a.height - b.height) < 0.5
+
+/** The project page's hero, once mounted and the page has scrolled to the top */
+async function resolveHero(slug: string): Promise<DOMRect | null> {
   const selector = `[data-project-hero="${CSS.escape(slug)}"]`
   const started = performance.now()
-  return new Promise((resolve) => {
-    let settledFrames = 0
-    const tick = () => {
-      const hero = document.querySelector<HTMLElement>(selector)
-      if (hero && window.scrollY < 1) {
-        // Two quiet frames so layout (fonts, scroll reset, smooth-scroll init) has settled
-        if (++settledFrames >= 2) return resolve(hero)
-      } else {
-        settledFrames = 0
-      }
-      if (performance.now() - started > timeoutMs) return resolve(hero)
-      requestAnimationFrame(tick)
+  let settled = 0
+  while (performance.now() - started < TARGET_TIMEOUT_MS) {
+    await nextFrame()
+    const hero = document.querySelector<HTMLElement>(selector)
+    // Two quiet frames so layout (fonts, scroll reset, smooth-scroll init) has settled
+    if (hero && window.scrollY < 1) {
+      if (++settled >= 2) return hero.getBoundingClientRect()
+    } else {
+      settled = 0
     }
-    requestAnimationFrame(tick)
-  })
+  }
+  return null
+}
+
+/**
+ * The home page's card, once mounted: scrolls the page so the card sits where it was when the
+ * visitor left it, then returns the box the card will occupy once its scroll-reveal slide-in ends.
+ */
+async function resolveCard(slug: string): Promise<DOMRect | null> {
+  const selector = `#projects [data-project-visual="${CSS.escape(slug)}"]`
+  const started = performance.now()
+  let last: DOMRect | null = null
+  let settled = 0
+  while (performance.now() - started < TARGET_TIMEOUT_MS) {
+    await nextFrame()
+    const card =
+      window.location.pathname === '/' ? document.querySelector<HTMLElement>(selector) : null
+    if (!card) continue
+
+    const rect = card.getBoundingClientRect()
+    // Scroll reveal (ScrollChoreographer) slides each article up 24px when it enters
+    const article = card.closest('article')
+    const revealOffset = article ? Number(gsap.getProperty(article, 'y')) || 0 : 0
+    const pageTop = rect.top + window.scrollY - revealOffset
+    const wantedTop =
+      cardViewportTop.get(slug) ?? Math.max(MIN_CARD_TOP, (window.innerHeight - rect.height) / 2)
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+    const scrollTarget = Math.round(Math.min(maxScroll, Math.max(0, pageTop - wantedTop)))
+    if (Math.abs(window.scrollY - scrollTarget) > 1) {
+      window.scrollTo({ top: scrollTarget, behavior: 'instant' })
+    }
+
+    const final = new DOMRect(rect.left, pageTop - window.scrollY, rect.width, rect.height)
+    // Wait for a few identical frames: sections, fonts and smooth scroll settle after mounting
+    if (last && sameRect(final, last) && Math.abs(window.scrollY - scrollTarget) <= 1) {
+      if (++settled >= 3) return final
+    } else {
+      settled = 0
+    }
+    last = final
+  }
+  return last
 }
 
 /**
@@ -72,16 +125,22 @@ function freezeHoverStyles(source: HTMLElement, copy: HTMLElement): HTMLElement[
   return zoomed
 }
 
-export function runProjectTransition({
+function runSharedVisualTransition({
   slug,
   href,
   source,
   navigate,
+  resolveTarget,
+  targetBorderColor,
 }: {
   slug: string
   href: string
   source: HTMLElement
   navigate: (href: string) => void
+  /** Resolves with the destination box (viewport coordinates) once the new page is ready */
+  resolveTarget: () => Promise<DOMRect | null>
+  /** The destination visual's resting border colour */
+  targetBorderColor: () => string | null
 }): void {
   if (running) return
   running = true
@@ -135,9 +194,9 @@ export function runProjectTransition({
 
   navigate(href)
 
-  void Promise.all([waitForHero(slug, TARGET_TIMEOUT_MS), covered.then()]).then(([hero]) => {
-    if (!hero) {
-      // The page never showed its hero (slow network, missing visual): just dissolve the copy
+  void Promise.all([resolveTarget(), covered.then()]).then(([to]) => {
+    if (!to) {
+      // The destination never showed its visual (slow network, missing visual): dissolve the copy
       gsap.to([overlay, backdrop], {
         opacity: 0,
         duration: 0.45,
@@ -146,11 +205,13 @@ export function runProjectTransition({
       })
       return
     }
-    const to = hero.getBoundingClientRect()
-    // Border fades from the card's (hover) colour to the hero's. Done by the browser: Tailwind 4
-    // colours compute to oklab(), which GSAP's colour interpolation can't parse
-    copy.style.transition = `border-color ${GLIDE_DURATION}s ease`
-    copy.style.borderColor = getComputedStyle(hero).borderColor
+    // Border fades to the destination's resting colour. Done by the browser: Tailwind 4 colours
+    // compute to oklab(), which GSAP's colour interpolation can't parse
+    const border = targetBorderColor()
+    if (border) {
+      copy.style.transition = `border-color ${GLIDE_DURATION}s ease`
+      copy.style.borderColor = border
+    }
     gsap
       .timeline({ onComplete: cleanup })
       .to(
@@ -170,5 +231,57 @@ export function runProjectTransition({
         { opacity: 0, duration: GLIDE_DURATION * 0.7, ease: 'power2.inOut' },
         GLIDE_DURATION * 0.3,
       )
+  })
+}
+
+/** Card (home page) → case-study page hero */
+export function runProjectTransition({
+  slug,
+  href,
+  source,
+  navigate,
+}: {
+  slug: string
+  href: string
+  source: HTMLElement
+  navigate: (href: string) => void
+}): void {
+  if (running) return
+  cardViewportTop.set(slug, source.getBoundingClientRect().top)
+  runSharedVisualTransition({
+    slug,
+    href,
+    source,
+    navigate,
+    resolveTarget: () => resolveHero(slug),
+    targetBorderColor: () => {
+      const hero = document.querySelector<HTMLElement>(`[data-project-hero="${CSS.escape(slug)}"]`)
+      return hero ? getComputedStyle(hero).borderColor : null
+    },
+  })
+}
+
+/** Case-study page hero → its card in the home page's Selected Works */
+export function runProjectReturnTransition({
+  slug,
+  source,
+  navigate,
+}: {
+  slug: string
+  source: HTMLElement
+  navigate: (href: string) => void
+}): void {
+  runSharedVisualTransition({
+    slug,
+    href: '/',
+    source,
+    navigate,
+    resolveTarget: () => resolveCard(slug),
+    targetBorderColor: () => {
+      const card = document.querySelector<HTMLElement>(
+        `#projects [data-project-visual="${CSS.escape(slug)}"]`,
+      )
+      return card ? getComputedStyle(card).borderColor : null
+    },
   })
 }
