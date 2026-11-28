@@ -12,6 +12,7 @@ import { draftMode } from 'next/headers'
 
 import './globals.css'
 import { getServerSideURL } from '@/utilities/getURL'
+import { PRE_HYDRATION_SCROLL_LOCK } from '@/experience/scroll/preHydrationScrollLock'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
@@ -26,6 +27,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <link href="/favicon.ico" rel="icon" sizes="32x32" />
         <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+        {/* Home page: no scrolling until the 3D particle model is showing */}
+        <script dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCROLL_LOCK }} />
       </head>
       <body className="bg-[#030303] text-[#F5F5F5] antialiased selection:bg-[#8066FF]/35 selection:text-white">
         <a

@@ -22,6 +22,8 @@ export const ParticleBackdrop: React.FC = () => {
   // never scrolls past a scene before its 3D model appears (released in DigitalMatterPoints)
   useEffect(() => {
     experienceController.lockScroll('particles', PARTICLES_SCROLL_LOCK_MAX_MS)
+    // Take over from the inline pre-hydration lock (root layout, scroll/preHydrationScrollLock.ts)
+    ;(window as Window & { __dmReleasePreLock?: () => void }).__dmReleasePreLock?.()
     return () => experienceController.unlockScroll('particles')
   }, [])
 
