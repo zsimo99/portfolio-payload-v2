@@ -147,6 +147,10 @@ export function runProjectTransition({
       return
     }
     const to = hero.getBoundingClientRect()
+    // Border fades from the card's (hover) colour to the hero's. Done by the browser: Tailwind 4
+    // colours compute to oklab(), which GSAP's colour interpolation can't parse
+    copy.style.transition = `border-color ${GLIDE_DURATION}s ease`
+    copy.style.borderColor = getComputedStyle(hero).borderColor
     gsap
       .timeline({ onComplete: cleanup })
       .to(
@@ -161,7 +165,6 @@ export function runProjectTransition({
         },
         0,
       )
-      .to(copy, { borderColor: getComputedStyle(hero).borderColor, duration: GLIDE_DURATION }, 0)
       .to(
         backdrop,
         { opacity: 0, duration: GLIDE_DURATION * 0.7, ease: 'power2.inOut' },
