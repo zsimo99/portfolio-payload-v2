@@ -56,6 +56,12 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
     () => experienceController.state.motionPaused,
     () => false,
   )
+  // The scroll cue only appears once scrolling works (locked until the hero monogram is formed)
+  const scrollLocked = useSyncExternalStore(
+    experienceController.subscribe,
+    () => experienceController.isScrollLocked,
+    () => true,
+  )
 
   const beadRef = useRef<HTMLSpanElement>(null)
   const [pastHero, setPastHero] = useState(false)
@@ -147,7 +153,9 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           }}
           className={cn(
             'pointer-events-auto mx-auto flex flex-col items-center gap-2 transition-opacity duration-500 sm:mx-0',
-            pastHero ? 'pointer-events-none opacity-0' : 'opacity-90 hover:opacity-100',
+            pastHero || scrollLocked
+              ? 'pointer-events-none opacity-0'
+              : 'opacity-90 hover:opacity-100',
           )}
         >
           <span

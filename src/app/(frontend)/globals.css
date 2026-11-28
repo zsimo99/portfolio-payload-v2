@@ -342,6 +342,38 @@ dialog::backdrop {
   }
 }
 
+/* Hero loader (HeroScene): orbiting arc + breathing core while the 3D engine starts. Tailwind's
+   translate utilities use the separate `translate` property, so animating `transform` composes */
+@keyframes dm-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dm-loader-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.dm-loader-arc {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: dm-loader-spin 1.15s linear infinite;
+  }
+}
+
+.dm-loader-core {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: dm-loader-breathe 1.8s ease-in-out infinite;
+  }
+}
+
 /* Project page transition (transitions/projectTransition.ts): while the flying copy of a project's
    picture is on screen, the real card and hero stay hidden so the picture never shows twice */
 html[data-project-transition] [data-project-visual] {

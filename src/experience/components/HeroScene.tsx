@@ -1,12 +1,57 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { PortfolioSettings } from '@/lib/portfolio/types'
+import { cn } from '@/utilities/ui'
 import { experienceController } from '../state/experienceStore'
 
 interface HeroSceneProps {
   settings: PortfolioSettings
+}
+
+/** Gives up on the loader if the 3D engine never reports ready (matches the scroll-lock safety) */
+const LOADER_MAX_MS = 10000
+
+/**
+ * Shown from the first paint where the 3D "ZM" monogram will appear (right column on desktop,
+ * under the copy when stacked), until the particle engine renders its first frame: then it fades
+ * out as the monogram starts assembling.
+ */
+const HeroStageLoader: React.FC = () => {
+  const engineReady = useSyncExternalStore(
+    experienceController.subscribe,
+    () => experienceController.state.particlesReady,
+    () => false,
+  )
+  const [timedOut, setTimedOut] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setTimedOut(true), LOADER_MAX_MS)
+    return () => clearTimeout(timer)
+  }, [])
+  const done = engineReady || timedOut
+
+  return (
+    <div
+      role="status"
+      aria-hidden={done}
+      className={cn(
+        // Centred on the monogram's measured on-screen centre: ~76% down when stacked, the
+        // right column's stage (73.5% of the container, 52% down) on desktop
+        'pointer-events-none absolute left-1/2 top-[76dvh] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 transition-opacity duration-700 lg:top-[52%] lg:left-[73.5%]',
+        done ? 'opacity-0' : 'opacity-100',
+      )}
+    >
+      <span aria-hidden="true" className="relative block h-14 w-14">
+        <span className="absolute inset-0 rounded-full border border-white/[0.09]" />
+        <span className="dm-loader-arc absolute inset-0 rounded-full border border-transparent border-t-[#B8A6FF]/85" />
+        <span className="dm-loader-core absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_14px_4px_rgba(184,166,255,0.75)]" />
+      </span>
+      <span className="whitespace-nowrap font-mono text-[10px] tracking-[0.32em] uppercase text-[#B4B4C0]">
+        Assembling digital matter
+      </span>
+    </div>
+  )
 }
 
 /**
@@ -55,6 +100,11 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ settings }) => {
               'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.32) 55%, transparent 78%)',
           }}
         />
+      </div>
+
+      {/* Loader on the monogram's stage until the 3D engine is ready (same container geometry) */}
+      <div className="pointer-events-none absolute inset-0 mx-auto lg:max-w-[1380px]">
+        <HeroStageLoader />
       </div>
 
       {/* Copy column: centred when stacked, left column of the 1380px grid on desktop */}
