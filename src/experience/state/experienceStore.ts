@@ -33,6 +33,8 @@ export interface ExperienceMutableState {
   /** User-controlled pause or OS prefers-reduced-motion */
   motionPaused: boolean
   reducedMotion: boolean
+  /** The particle engine has built its formations and rendered a frame (false while unmounted) */
+  particlesReady: boolean
 }
 
 type Listener = () => void
@@ -53,6 +55,7 @@ class ExperienceController {
     sectionOpacityScale: 1,
     motionPaused: false,
     reducedMotion: false,
+    particlesReady: false,
   }
 
   private listeners = new Set<Listener>()

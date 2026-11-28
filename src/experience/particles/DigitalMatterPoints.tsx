@@ -277,6 +277,12 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
   )
 
   useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(
+    () => () => {
+      experienceController.state.particlesReady = false
+    },
+    [],
+  )
 
   useFrame((state, delta) => {
     const mat = materialRef.current
@@ -293,7 +299,11 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
     // ---- Scroll → scene timeline (Lenis already eases the scroll; this only absorbs jumps) ----
     const scrollY = window.scrollY
     const target = timelineAt(scrollY, ctrl.transitionWindows)
-    timelineRef.current = reduced ? target : damp(timelineRef.current, target, 14, dt)
+    // First frame starts on the current scene (e.g. arriving back at #projects) instead of flying
+    // through every formation from the hero
+    const firstFrame = !ctrl.particlesReady
+    ctrl.particlesReady = true
+    timelineRef.current = reduced || firstFrame ? target : damp(timelineRef.current, target, 14, dt)
     if (Math.abs(timelineRef.current - target) < 1e-4) timelineRef.current = target
     const timeline = timelineRef.current
     const segment = Math.min(LAST_SEGMENT, Math.max(0, Math.floor(timeline)))
