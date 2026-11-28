@@ -93,8 +93,13 @@ test.describe('DIGITAL MATTER Portfolio Experience', () => {
     if (SCREENSHOT_DIR) {
       await page.screenshot({ path: `${SCREENSHOT_DIR}/scene_04b_case_study_page.png` })
     }
-    await page.goBack()
-    await expect(page.getByRole('heading', { name: 'EventHive' })).toBeVisible()
+    // Back link flies the hero back into its card in Selected Works
+    await page.getByRole('link', { name: /Back to Selected Works/i }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.locator('html')).not.toHaveAttribute('data-project-transition', /.*/, {
+      timeout: 15000,
+    })
+    await expect(page.locator('#projects [data-project-visual="eventhive"]')).toBeInViewport()
 
     // Scene 05: Contact
     await page.locator('#contact').scrollIntoViewIfNeeded()
