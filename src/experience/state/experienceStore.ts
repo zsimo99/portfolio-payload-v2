@@ -38,6 +38,10 @@ export interface ExperienceMutableState {
 }
 
 type Listener = () => void
+
+/** Scroll-lock holder names (see `lockScroll`) */
+export const PARTICLES_SCROLL_LOCK = 'particles'
+export const HERO_INTRO_SCROLL_LOCK = 'hero-intro'
 type ScrollToHandler = (target: string, offset?: number) => boolean
 
 /** Keys that scroll the page natively (blocked while the scroll lock is held) */

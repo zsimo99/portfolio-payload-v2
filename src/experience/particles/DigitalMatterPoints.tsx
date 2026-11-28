@@ -8,6 +8,8 @@ import {
   FORMATION_ORDER,
   type FormationId,
   type SceneTransitionWindow,
+  HERO_INTRO_SCROLL_LOCK,
+  PARTICLES_SCROLL_LOCK,
 } from '../state/experienceStore'
 import { buildAllFormations } from './formations'
 import { seededRandom } from './formations/types'
@@ -27,6 +29,14 @@ const HERO_STAGE_CENTER = 0.735
 /** Hero monogram assembly: linear clock, per-particle easing/stagger happens in the shader */
 const INTRO_DELAY = 0.25
 const INTRO_DURATION = 3.4
+/**
+ * Intro progress at which the "ZM" monogram reads as fully formed: the last strokes start at 0.68
+ * and are ~99% landed 0.26 later (cubic ease-out in the shader). Scrolling stays locked until then
+ * when the page opens on the hero.
+ */
+const HERO_FORMED_INTRO = 0.94
+/** Safety release for the hero lock (slow devices run the intro clock slower than real time) */
+const HERO_LOCK_MAX_MS = (INTRO_DELAY + INTRO_DURATION) * 1000 + 1500
 
 interface DigitalMatterPointsProps {
   cols: number
@@ -278,12 +288,9 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
   )
 
   useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(
-    () => () => {
-      experienceController.state.particlesReady = false
-    },
-    [],
-  )
+  // Whether this engine took the hero-intro scroll lock (released once the monogram is formed;
+  // ParticleBackdrop releases it too when the home page unmounts)
+  const heroLockHeldRef = useRef(false)
 
   useFrame((state, delta) => {
     const mat = materialRef.current
@@ -306,7 +313,13 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
     const settling = !ctrl.particlesReady
     if (settling && (ctrl.transitionWindows.length > 0 || ++settleFramesRef.current > 90)) {
       ctrl.particlesReady = true
-      experienceController.unlockScroll('particles')
+      // Opening on the hero: the right model is the assembled "ZM", so keep scrolling locked
+      // through the intro (taken before the first-frame lock is released, so there is no gap)
+      if (!reduced && target < 0.5) {
+        experienceController.lockScroll(HERO_INTRO_SCROLL_LOCK, HERO_LOCK_MAX_MS)
+        heroLockHeldRef.current = true
+      }
+      experienceController.unlockScroll(PARTICLES_SCROLL_LOCK)
     }
     timelineRef.current = reduced || settling ? target : damp(timelineRef.current, target, 14, dt)
     if (Math.abs(timelineRef.current - target) < 1e-4) timelineRef.current = target
@@ -358,6 +371,10 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
     u.uIntro.value = reduced
       ? 1
       : THREE.MathUtils.clamp((introClockRef.current - INTRO_DELAY) / INTRO_DURATION, 0, 1)
+    if (heroLockHeldRef.current && u.uIntro.value >= HERO_FORMED_INTRO) {
+      heroLockHeldRef.current = false
+      experienceController.unlockScroll(HERO_INTRO_SCROLL_LOCK)
+    }
     u.uMotion.value = motion
     u.uPixelRatio.value = state.gl.getPixelRatio()
     u.uProjScale.value = size.height / (2 * HALF_FOV_TAN)

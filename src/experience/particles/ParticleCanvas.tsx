@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
 import { CAMERA_FOV, CAMERA_Z, DigitalMatterPoints } from './DigitalMatterPoints'
-import { experienceController } from '../state/experienceStore'
+import { experienceController, PARTICLES_SCROLL_LOCK } from '../state/experienceStore'
 
 /**
  * Renders the WebGL frame from the GSAP ticker instead of R3F's own rAF loop, so the
@@ -62,7 +62,7 @@ function detectWebGLSupport(): boolean {
 const NoWebGLBackdrop: React.FC = () => {
   useEffect(() => {
     experienceController.state.particlesReady = true
-    experienceController.unlockScroll('particles')
+    experienceController.unlockScroll(PARTICLES_SCROLL_LOCK)
   }, [])
 
   return (
