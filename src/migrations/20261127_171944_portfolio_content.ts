@@ -458,9 +458,17 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
   const collectionIsEmpty = async (
     collection: 'projects' | 'skills' | 'experience' | 'education',
   ) => {
-    const { totalDocs } = await payload.count({ collection, req })
-    if (totalDocs > 0) {
-      payload.logger.info(`portfolio_content: ${collection} already has ${totalDocs} docs, skipped`)
+    // Not payload.count: MongoDB (Atlas replica sets) can't run `count` inside the migration's
+    // transaction. A one-document find without pagination doesn't count either
+    const { docs } = await payload.find({
+      collection,
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      req,
+    })
+    if (docs.length > 0) {
+      payload.logger.info(`portfolio_content: ${collection} already has content, skipped`)
       return false
     }
     return true
