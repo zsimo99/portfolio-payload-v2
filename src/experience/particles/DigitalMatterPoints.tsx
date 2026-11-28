@@ -222,6 +222,7 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
   const elapsedRef = useRef(0)
   // Starts on the first rendered frame so the intro is never missed behind a slow WebGL init
   const introClockRef = useRef(0)
+  const settleFramesRef = useRef(0)
   const pointerRef = useRef({ x: 0, y: 0, active: 0 })
   const opacityRef = useRef(1)
 
@@ -299,11 +300,15 @@ export const DigitalMatterPoints: React.FC<DigitalMatterPointsProps> = ({
     // ---- Scroll → scene timeline (Lenis already eases the scroll; this only absorbs jumps) ----
     const scrollY = window.scrollY
     const target = timelineAt(scrollY, ctrl.transitionWindows)
-    // First frame starts on the current scene (e.g. arriving back at #projects) instead of flying
-    // through every formation from the hero
-    const firstFrame = !ctrl.particlesReady
-    ctrl.particlesReady = true
-    timelineRef.current = reduced || firstFrame ? target : damp(timelineRef.current, target, 14, dt)
+    // Until the engine is ready, show the current scene's formation directly (e.g. arriving back
+    // at #projects) instead of flying through every formation from the hero. Ready = the section
+    // windows are measured, so this frame shows the right model: release the scroll lock
+    const settling = !ctrl.particlesReady
+    if (settling && (ctrl.transitionWindows.length > 0 || ++settleFramesRef.current > 90)) {
+      ctrl.particlesReady = true
+      experienceController.unlockScroll('particles')
+    }
+    timelineRef.current = reduced || settling ? target : damp(timelineRef.current, target, 14, dt)
     if (Math.abs(timelineRef.current - target) < 1e-4) timelineRef.current = target
     const timeline = timelineRef.current
     const segment = Math.min(LAST_SEGMENT, Math.max(0, Math.floor(timeline)))

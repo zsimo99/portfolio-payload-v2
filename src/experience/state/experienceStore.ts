@@ -40,8 +40,23 @@ export interface ExperienceMutableState {
 type Listener = () => void
 type ScrollToHandler = (target: string, offset?: number) => boolean
 
+/** Keys that scroll the page natively (blocked while the scroll lock is held) */
+const SCROLL_KEYS = new Set([
+  ' ',
+  'Spacebar',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  'ArrowUp',
+  'ArrowDown',
+])
+
 class ExperienceController {
   private scrollHandler: ScrollToHandler | null = null
+  /** Scroll-lock holders (name → safety timer) and the active input blockers */
+  private scrollLocks = new Map<string, ReturnType<typeof setTimeout> | null>()
+  private releaseScrollBlockers: (() => void) | null = null
   public state: ExperienceMutableState = {
     scrollProgress: 0,
     scrollVelocity: 0,
@@ -115,6 +130,66 @@ class ExperienceController {
 
   public registerScrollHandler(handler: ScrollToHandler | null): void {
     this.scrollHandler = handler
+  }
+
+  /**
+   * Blocks the visitor's scrolling (wheel, touch, scroll keys) until every holder has released it,
+   * e.g. while the particle engine loads or a page transition runs. Programmatic scrolling still
+   * works. `maxMs` auto-releases this holder as a safety net so the page can never stay stuck.
+   * The scrollbar is left in place, so locking never shifts the layout.
+   */
+  public lockScroll(holder: string, maxMs?: number): void {
+    if (typeof window === 'undefined') return
+    const previous = this.scrollLocks.get(holder)
+    if (previous) clearTimeout(previous)
+    this.scrollLocks.set(holder, maxMs ? setTimeout(() => this.unlockScroll(holder), maxMs) : null)
+    this.syncScrollBlockers()
+  }
+
+  public unlockScroll(holder: string): void {
+    if (!this.scrollLocks.has(holder)) return
+    const timer = this.scrollLocks.get(holder)
+    if (timer) clearTimeout(timer)
+    this.scrollLocks.delete(holder)
+    this.syncScrollBlockers()
+  }
+
+  public get isScrollLocked(): boolean {
+    return this.scrollLocks.size > 0
+  }
+
+  private syncScrollBlockers(): void {
+    const locked = this.scrollLocks.size > 0
+    if (locked && !this.releaseScrollBlockers) {
+      // Capture phase on window runs before Lenis's own listeners, so smooth scroll is held too
+      const block = (event: Event) => {
+        if (event.cancelable) event.preventDefault()
+        event.stopImmediatePropagation()
+      }
+      const blockKeys = (event: KeyboardEvent) => {
+        const target = event.target as HTMLElement | null
+        if (
+          target &&
+          (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+        )
+          return
+        if (SCROLL_KEYS.has(event.key)) block(event)
+      }
+      const options = { capture: true, passive: false } as const
+      window.addEventListener('wheel', block, options)
+      window.addEventListener('touchmove', block, options)
+      window.addEventListener('keydown', blockKeys, options)
+      document.documentElement.setAttribute('data-scroll-locked', '')
+      this.releaseScrollBlockers = () => {
+        window.removeEventListener('wheel', block, options)
+        window.removeEventListener('touchmove', block, options)
+        window.removeEventListener('keydown', blockKeys, options)
+        document.documentElement.removeAttribute('data-scroll-locked')
+      }
+    } else if (!locked && this.releaseScrollBlockers) {
+      this.releaseScrollBlockers()
+      this.releaseScrollBlockers = null
+    }
   }
 
   /**

@@ -58,6 +58,21 @@ function detectWebGLSupport(): boolean {
   }
 }
 
+/** Static aura when WebGL is unavailable: there is no 3D model to wait for, so free scrolling */
+const NoWebGLBackdrop: React.FC = () => {
+  useEffect(() => {
+    experienceController.state.particlesReady = true
+    experienceController.unlockScroll('particles')
+  }, [])
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_68%,rgba(128,102,255,0.14),transparent_65%)]"
+    />
+  )
+}
+
 export const ParticleCanvas: React.FC = () => {
   const [tier, setTier] = useState<TierSpec>(() => detectDeviceTier())
   const [webglSupported] = useState<boolean>(() => detectWebGLSupport())
@@ -96,12 +111,7 @@ export const ParticleCanvas: React.FC = () => {
   }, [])
 
   if (!webglSupported) {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_68%,rgba(128,102,255,0.14),transparent_65%)]"
-      />
-    )
+    return <NoWebGLBackdrop />
   }
 
   return (

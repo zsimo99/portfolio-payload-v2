@@ -1,4 +1,5 @@
 import gsap from 'gsap'
+import { experienceController } from '../state/experienceStore'
 
 /**
  * Shared-image page transitions between a project card (home page, #projects) and its
@@ -25,6 +26,9 @@ const GLIDE_DURATION = 1.05
 const TARGET_TIMEOUT_MS = 5000
 /** Keeps a returning card clear of the fixed navigation bar */
 const MIN_CARD_TOP = 96
+/** Longest a return waits for the home page's particle engine before gliding anyway */
+const PARTICLES_WAIT_MS = 2500
+const SCROLL_LOCK_HOLDER = 'project-transition'
 
 let running = false
 /** Viewport top of each card when the visitor last left it, to put it back in the same place */
@@ -72,11 +76,13 @@ async function resolveCard(slug: string): Promise<DOMRect | null> {
   const started = performance.now()
   let last: DOMRect | null = null
   let settled = 0
+  let cardSeenAt = 0
   while (performance.now() - started < TARGET_TIMEOUT_MS) {
     await nextFrame()
     const card =
       window.location.pathname === '/' ? document.querySelector<HTMLElement>(selector) : null
     if (!card) continue
+    cardSeenAt ||= performance.now()
 
     const rect = card.getBoundingClientRect()
     // Scroll reveal (ScrollChoreographer) slides each article up 24px when it enters
@@ -92,9 +98,14 @@ async function resolveCard(slug: string): Promise<DOMRect | null> {
     }
 
     const final = new DOMRect(rect.left, pageTop - window.scrollY, rect.width, rect.height)
+    // The particle engine builds its formations on mount (a burst of main-thread work): wait for
+    // its first frame so it can't stall the glide, and so the right 3D model is already showing
+    const particlesSettled =
+      experienceController.state.particlesReady ||
+      performance.now() - cardSeenAt > PARTICLES_WAIT_MS
     // Wait for a few identical frames: sections, fonts and smooth scroll settle after mounting
     if (last && sameRect(final, last) && Math.abs(window.scrollY - scrollTarget) <= 1) {
-      if (++settled >= 3) return final
+      if (++settled >= 3 && particlesSettled) return final
     } else {
       settled = 0
     }
@@ -180,11 +191,14 @@ function runSharedVisualTransition({
 
   document.body.append(backdrop, overlay)
   document.documentElement.setAttribute(ACTIVE_ATTR, slug)
+  // No scrolling until the picture has landed (safety release well after the target timeout)
+  experienceController.lockScroll(SCROLL_LOCK_HOLDER, TARGET_TIMEOUT_MS + 3000)
 
   const cleanup = () => {
     document.documentElement.removeAttribute(ACTIVE_ATTR)
     overlay.remove()
     backdrop.remove()
+    experienceController.unlockScroll(SCROLL_LOCK_HOLDER)
     running = false
   }
 
