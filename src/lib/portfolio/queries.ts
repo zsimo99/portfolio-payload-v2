@@ -267,9 +267,14 @@ export async function getPortfolioData(options?: { draft?: boolean }): Promise<P
 export async function getProjectBySlug(
   slug: string,
   options?: { draft?: boolean },
-): Promise<{ project: PortfolioProject | null; settings: PortfolioData['settings'] }> {
+): Promise<{
+  project: PortfolioProject | null
+  /** Position in the Selected Works list (drives the generative visual variant) */
+  index: number
+  settings: PortfolioData['settings']
+}> {
   const data = await getPortfolioData(options)
-  const found = data.projects.find((p) => p.slug === slug) || null
-  return { project: found, settings: data.settings }
+  const index = data.projects.findIndex((p) => p.slug === slug)
+  return { project: index >= 0 ? data.projects[index] : null, index, settings: data.settings }
 }
 

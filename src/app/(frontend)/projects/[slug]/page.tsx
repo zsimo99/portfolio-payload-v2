@@ -9,6 +9,7 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 import { NavigationBar } from '@/experience/components/NavigationBar'
+import { ProjectVisual } from '@/experience/components/ProjectVisual'
 import { SmoothScrollProvider } from '@/experience/scroll/SmoothScrollProvider'
 import { getPortfolioData, getProjectBySlug } from '@/lib/portfolio/queries'
 
@@ -26,7 +27,7 @@ export async function generateStaticParams() {
 export default async function ProjectCaseStudyPage({ params }: Args) {
   const { slug } = await params
   const { isEnabled: draft } = await draftMode()
-  const { project, settings } = await getProjectBySlug(decodeURIComponent(slug), { draft })
+  const { project, index, settings } = await getProjectBySlug(decodeURIComponent(slug), { draft })
 
   if (!project) {
     notFound()
@@ -55,7 +56,10 @@ export default async function ProjectCaseStudyPage({ params }: Args) {
           <span>Back to Selected Works</span>
         </Link>
 
-        <header className="mt-10 border-b border-white/10 pb-12">
+        {/* Hero visual: the same picture as the home page card, which flies here on navigation */}
+        <ProjectVisual project={project} index={index} variant="hero" priority className="mt-8" />
+
+        <header className="mt-12 border-b border-white/10 pb-12">
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs tracking-[0.2em] uppercase text-[#B8A6FF]">
             <span>{project.role || 'Full Stack Case Study'}</span>
             {project.year && <span>· {project.year}</span>}
@@ -98,16 +102,6 @@ export default async function ProjectCaseStudyPage({ params }: Args) {
             )}
           </div>
         </header>
-
-        {project.coverImage && typeof project.coverImage === 'object' && (
-          <div className="mt-12 overflow-hidden rounded-sm border border-white/12 bg-[#06060a]">
-            <Media
-              resource={project.coverImage}
-              priority
-              imgClassName="aspect-[16/9] w-full object-cover"
-            />
-          </div>
-        )}
 
         <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">

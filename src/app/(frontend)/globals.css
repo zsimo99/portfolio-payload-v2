@@ -341,3 +341,9 @@ dialog::backdrop {
     animation: dm-wheel 2.1s cubic-bezier(0.33, 1, 0.68, 1) infinite;
   }
 }
+
+/* Project page transition (transitions/projectTransition.ts): while the flying copy of a project's
+   picture is on screen, the real card and hero stay hidden so the picture never shows twice */
+html[data-project-transition] [data-project-visual] {
+  visibility: hidden;
+}
