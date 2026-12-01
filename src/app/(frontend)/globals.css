@@ -376,7 +376,8 @@ dialog::backdrop {
 
 .dm-loader-ring {
   stroke-dasharray: 100;
-  stroke-dashoffset: calc(100 - var(--dm-load));
+  /* A length: Firefox rejects a unitless calc() here */
+  stroke-dashoffset: calc((100 - var(--dm-load)) * 1px);
 }
 
 .dm-loader-arc {
