@@ -43,6 +43,8 @@ export const SmoothScrollProvider: React.FC = () => {
       wheelMultiplier: 0.95,
       touchMultiplier: 1.15,
       syncTouch: false,
+      // A glide left running through a link click would scroll the next page down as it mounts
+      stopInertiaOnNavigate: true,
       // Let native <dialog> modals and [data-lenis-prevent] elements handle their own scroll containment
       prevent: (node) => Boolean(node?.closest?.('dialog, [data-lenis-prevent]')),
     })

@@ -49,7 +49,11 @@ const sameRect = (a: DOMRect, b: DOMRect) =>
   Math.abs(a.width - b.width) < 0.5 &&
   Math.abs(a.height - b.height) < 0.5
 
-/** The project page's hero, once mounted and the page has scrolled to the top */
+/**
+ * The project page's hero, once mounted and the page is at the top. Keeps the page there itself: a
+ * late scroll write (e.g. from the leaving page's smooth scroll) would otherwise stall the wait
+ * until it times out.
+ */
 async function resolveHero(slug: string): Promise<DOMRect | null> {
   const selector = `[data-project-hero="${CSS.escape(slug)}"]`
   const started = performance.now()
@@ -62,6 +66,7 @@ async function resolveHero(slug: string): Promise<DOMRect | null> {
       if (++settled >= 2) return hero.getBoundingClientRect()
     } else {
       settled = 0
+      if (hero) window.scrollTo({ top: 0, behavior: 'instant' })
     }
   }
   return null
