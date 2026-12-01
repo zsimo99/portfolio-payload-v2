@@ -1,4 +1,5 @@
 import React from 'react'
+import type { Media as CoverMedia } from '@/payload-types'
 import type { PortfolioProject } from '@/lib/portfolio/types'
 import { Media } from '@/components/Media'
 import { cn } from '@/utilities/ui'
@@ -151,6 +152,50 @@ const GenerativeProjectStage: React.FC<{ project: PortfolioProject; index: numbe
   )
 }
 
+/**
+ * A CMS cover shown whole, whatever its proportions: padded inside the 16:10 frame, over a blurred,
+ * darkened copy of itself that fills the rest. The layout scales with the frame (percentages and
+ * container units), so the page transition's flying copy keeps the same composition at every size.
+ */
+const CoverStage: React.FC<{ cover: CoverMedia; priority?: boolean }> = ({ cover, priority }) => {
+  const ratio = cover.width && cover.height ? cover.width / cover.height : 16 / 10
+
+  return (
+    <div className="relative aspect-[16/10] w-full overflow-hidden">
+      {/* Oversized so the blur's soft edges stay outside the frame; blurred, so a tiny file is enough */}
+      <div aria-hidden="true" className="absolute -inset-[12%]">
+        <Media
+          resource={cover}
+          htmlElement={null}
+          fill
+          pictureClassName="absolute inset-0"
+          size="160px"
+          priority={priority}
+          imgClassName="object-cover blur-2xl brightness-[0.55] saturate-150"
+        />
+      </div>
+
+      <div className="absolute inset-0 flex items-center justify-center p-[6%] [container-type:size]">
+        {/* Largest box with the picture's own proportions that fits the padded area. The hover zoom is a
+            real `transform` (not Tailwind's `scale`): that is what the page transition carries over */}
+        <div
+          className="relative overflow-hidden rounded-md shadow-[0_18px_50px_-12px_rgba(0,0,0,0.75)] ring-1 ring-white/10 transition-transform duration-700 group-hover:[transform:scale(1.02)]"
+          style={{ aspectRatio: ratio, width: `min(100cqw, ${100 * ratio}cqh)` }}
+        >
+          <Media
+            resource={cover}
+            htmlElement={null}
+            fill
+            pictureClassName="absolute inset-0"
+            priority={priority}
+            imgClassName="object-cover"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 interface ProjectVisualProps {
   project: PortfolioProject
   index: number
@@ -173,7 +218,8 @@ export const ProjectVisual: React.FC<ProjectVisualProps> = ({
   priority,
   className,
 }) => {
-  const hasCover = Boolean(project.coverImage && typeof project.coverImage === 'object')
+  const cover =
+    project.coverImage && typeof project.coverImage === 'object' ? project.coverImage : null
 
   return (
     <div
@@ -184,14 +230,8 @@ export const ProjectVisual: React.FC<ProjectVisualProps> = ({
         className,
       )}
     >
-      {hasCover && typeof project.coverImage === 'object' && project.coverImage ? (
-        <div className="relative aspect-[16/10] w-full overflow-hidden">
-          <Media
-            resource={project.coverImage}
-            priority={priority}
-            imgClassName="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-          />
-        </div>
+      {cover ? (
+        <CoverStage cover={cover} priority={priority} />
       ) : (
         <GenerativeProjectStage project={project} index={index} />
       )}
