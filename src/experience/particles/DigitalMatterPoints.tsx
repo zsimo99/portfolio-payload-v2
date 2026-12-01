@@ -182,6 +182,8 @@ function composeFormationMatrix(
     case 'helix': {
       const h = f.visH(0)
       const w = f.visW(0)
+      // Slightly softened so it sits behind the skills list
+      opacity = 0.85
       // Spin about the helix axis first (X), then tilt (Z), then yaw (Y) for perspective depth
       order = 'YZX'
       rx = (t * 0.3 + scrollY * 0.0024) * motion
