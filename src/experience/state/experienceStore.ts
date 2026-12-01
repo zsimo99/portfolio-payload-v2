@@ -11,6 +11,13 @@ export interface SceneTransitionWindow {
   endY: number
 }
 
+/**
+ * How far the particle engine's start-up has got (drives the hero loader's counter):
+ * `waiting` for its code → `loaded`, building the scene → `built`, about to render its first frame
+ * (`particlesReady` follows).
+ */
+export type EngineStage = 'waiting' | 'loaded' | 'built'
+
 export interface ExperienceMutableState {
   /** Normalized global scroll progress [0..1] */
   scrollProgress: number
@@ -35,6 +42,7 @@ export interface ExperienceMutableState {
   reducedMotion: boolean
   /** The particle engine has built its formations and rendered a frame (false while unmounted) */
   particlesReady: boolean
+  engineStage: EngineStage
 }
 
 type Listener = () => void
@@ -75,6 +83,7 @@ class ExperienceController {
     motionPaused: false,
     reducedMotion: false,
     particlesReady: false,
+    engineStage: 'waiting',
   }
 
   private listeners = new Set<Listener>()
@@ -113,6 +122,11 @@ class ExperienceController {
       this.state.particlesReady = ready
       this.notifyUI()
     }
+  }
+
+  /** Read every frame by the hero loader while it shows, so changes don't notify subscribers */
+  public setEngineStage(stage: EngineStage): void {
+    this.state.engineStage = stage
   }
 
   public setReducedMotion(reduced: boolean): void {

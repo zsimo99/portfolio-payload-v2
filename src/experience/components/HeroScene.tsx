@@ -1,10 +1,10 @@
 'use client'
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { PortfolioSettings } from '@/lib/portfolio/types'
 import { cn } from '@/utilities/ui'
-import { experienceController } from '../state/experienceStore'
+import { experienceController, type EngineStage } from '../state/experienceStore'
 
 interface HeroSceneProps {
   settings: PortfolioSettings
@@ -12,24 +12,74 @@ interface HeroSceneProps {
 
 /** Gives up on the loader if the 3D engine never reports ready (matches the scroll-lock safety) */
 const LOADER_MAX_MS = 10000
+/** Time the counter takes to run up to 100 once the engine is ready */
+const COUNT_FINISH_S = 0.45
+
+/**
+ * Counter range per engine stage: it moves quickly to `from` when the stage is reached, then creeps
+ * toward `to` until the next one. 100 is only ever shown once the engine has rendered a frame.
+ */
+const STAGE_PROGRESS: Record<EngineStage, { from: number; to: number }> = {
+  waiting: { from: 30, to: 60 },
+  loaded: { from: 65, to: 85 },
+  built: { from: 90, to: 98 },
+}
 
 /**
  * Shown from the first paint where the 3D "ZM" monogram will appear (right column on desktop,
- * under the copy when stacked), until the particle engine renders its first frame: then it fades
- * out as the monogram starts assembling.
+ * under the copy when stacked), until the particle engine renders its first frame: the counter then
+ * runs to 100 and the loader fades out as the monogram starts assembling.
+ *
+ * The number lives in the CSS variable `--dm-load` (globals.css prints it and fills the ring), so
+ * CSS can start it before hydration and no React render is needed per step.
  */
 const HeroStageLoader: React.FC = () => {
-  const engineReady = useSyncExternalStore(
-    experienceController.subscribe,
-    () => experienceController.state.particlesReady,
-    () => false,
-  )
-  const [timedOut, setTimedOut] = useState(false)
+  const counterRef = useRef<HTMLSpanElement>(null)
+  const [done, setDone] = useState(false)
+
   useEffect(() => {
-    const timer = setTimeout(() => setTimedOut(true), LOADER_MAX_MS)
-    return () => clearTimeout(timer)
+    const counter = counterRef.current
+    if (!counter) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Take over from the pre-hydration CSS animation, at the number it has reached
+    let value = parseFloat(getComputedStyle(counter).getPropertyValue('--dm-load')) || 0
+    const show = () => counter.style.setProperty('--dm-load', String(Math.floor(value)))
+    show()
+    counter.style.animation = 'none'
+
+    let finishSpeed = 0
+    let last = performance.now()
+    let frame = 0
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, Math.max(0, now - last) / 1000)
+      last = now
+      const { engineStage, particlesReady } = experienceController.state
+      const { from, to } = STAGE_PROGRESS[engineStage]
+      if (particlesReady) {
+        finishSpeed ||= (100 - value) / COUNT_FINISH_S
+        value = reduced ? 100 : Math.min(100, value + finishSpeed * dt)
+      } else if (reduced) {
+        value = from
+      } else if (value < from) {
+        value = Math.min(from, value + Math.max(40, (from - value) * 6) * dt)
+      } else {
+        value += (to - value) * (1 - Math.exp(-dt * 0.5))
+      }
+      show()
+      if (value >= 100) setDone(true)
+      else frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+
+    const giveUp = setTimeout(() => {
+      cancelAnimationFrame(frame)
+      setDone(true)
+    }, LOADER_MAX_MS)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(giveUp)
+    }
   }, [])
-  const done = engineReady || timedOut
 
   return (
     <div
@@ -38,14 +88,31 @@ const HeroStageLoader: React.FC = () => {
       className={cn(
         // Centred on the monogram's measured on-screen centre: ~76% down when stacked, the
         // right column's stage (73.5% of the container, 52% down) on desktop
-        'pointer-events-none absolute left-1/2 top-[76dvh] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 transition-opacity duration-700 lg:top-[52%] lg:left-[73.5%]',
-        done ? 'opacity-0' : 'opacity-100',
+        'pointer-events-none absolute left-1/2 top-[76dvh] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 transition-opacity duration-500 lg:top-[52%] lg:left-[73.5%]',
+        // Holds on 100 for a beat before fading
+        done ? 'opacity-0 delay-150' : 'opacity-100',
       )}
     >
-      <span aria-hidden="true" className="relative block h-14 w-14">
-        <span className="absolute inset-0 rounded-full border border-white/[0.09]" />
-        <span className="dm-loader-arc absolute inset-0 rounded-full border border-transparent border-t-[#B8A6FF]/85" />
-        <span className="dm-loader-core absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_14px_4px_rgba(184,166,255,0.75)]" />
+      {/* Decorative for assistive tech: the label below announces the loading once */}
+      <span
+        ref={counterRef}
+        aria-hidden="true"
+        className="dm-loader-progress relative flex h-20 w-20 items-center justify-center"
+      >
+        <svg viewBox="0 0 80 80" fill="none" className="absolute inset-0 h-full w-full -rotate-90">
+          <circle cx="40" cy="40" r="39" stroke="rgba(255,255,255,0.1)" />
+          <circle
+            cx="40"
+            cy="40"
+            r="39"
+            pathLength="100"
+            className="dm-loader-ring"
+            stroke="#B8A6FF"
+            strokeWidth="1.5"
+          />
+        </svg>
+        <span className="dm-loader-arc absolute inset-2 rounded-full border border-transparent border-t-white/25" />
+        <span className="dm-loader-count font-mono text-lg font-light tracking-[-0.02em] text-white tabular-nums" />
       </span>
       <span className="whitespace-nowrap font-mono text-[10px] tracking-[0.32em] uppercase text-[#B4B4C0]">
         Assembling digital matter

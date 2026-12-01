@@ -77,6 +77,9 @@ export const ParticleCanvas: React.FC = () => {
   const [tier, setTier] = useState<TierSpec>(() => detectDeviceTier())
   const [webglSupported] = useState<boolean>(() => detectWebGLSupport())
 
+  // Mounted = the engine's code is here; the scene is built next
+  useEffect(() => experienceController.setEngineStage('loaded'), [])
+
   useEffect(() => {
     const onResize = () => {
       const next = detectDeviceTier()
@@ -141,6 +144,7 @@ export const ParticleCanvas: React.FC = () => {
         }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0)
+          experienceController.setEngineStage('built')
         }}
       >
         <TickerFrameDriver />

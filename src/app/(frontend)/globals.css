@@ -342,35 +342,46 @@ dialog::backdrop {
   }
 }
 
-/* Hero loader (HeroScene): orbiting arc + breathing core while the 3D engine starts. Tailwind's
-   translate utilities use the separate `translate` property, so animating `transform` composes */
+/* Hero loader (HeroScene): a 0-100 counter in a ring that fills with it, and an orbiting arc, while
+   the 3D engine starts. `--dm-load` is the number: CSS alone moves it from the first paint until
+   the app hydrates, then HeroScene drives it from the engine's real progress */
+@property --dm-load {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes dm-loader-start {
+  to {
+    --dm-load: 28;
+  }
+}
+
 @keyframes dm-loader-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-@keyframes dm-loader-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.8);
+.dm-loader-progress {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: dm-loader-start 6s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
   }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
-  }
+}
+
+.dm-loader-count::before {
+  counter-reset: dm-load var(--dm-load);
+  content: counter(dm-load);
+}
+
+.dm-loader-ring {
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--dm-load));
 }
 
 .dm-loader-arc {
   @media (prefers-reduced-motion: no-preference) {
     animation: dm-loader-spin 1.15s linear infinite;
-  }
-}
-
-.dm-loader-core {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: dm-loader-breathe 1.8s ease-in-out infinite;
   }
 }
 

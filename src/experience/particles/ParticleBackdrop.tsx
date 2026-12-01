@@ -35,6 +35,7 @@ export const ParticleBackdrop: React.FC = () => {
     ;(window as Window & { __dmReleasePreLock?: () => void }).__dmReleasePreLock?.()
     return () => {
       experienceController.setParticlesReady(false)
+      experienceController.setEngineStage('waiting')
       experienceController.unlockScroll(PARTICLES_SCROLL_LOCK)
       experienceController.unlockScroll(HERO_INTRO_SCROLL_LOCK)
     }
