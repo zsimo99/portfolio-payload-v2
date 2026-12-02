@@ -37,6 +37,8 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const onScroll = () => {
@@ -48,54 +50,57 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Fallback light-dismiss for browsers without native <dialog closedby="any">
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-
-    const handleClose = () => setMobileOpen(false)
-    dialog.addEventListener('close', handleClose)
-
-    let cleanupFallback: (() => void) | undefined
-    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
-      const onClick = (event: MouseEvent) => {
-        if (event.target !== dialog) return
-        const rect = dialog.getBoundingClientRect()
-        const isInside =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width
-        if (!isInside) {
-          dialog.close()
-        }
-      }
-      dialog.addEventListener('click', onClick)
-      cleanupFallback = () => dialog.removeEventListener('click', onClick)
-    }
-
-    return () => {
-      dialog.removeEventListener('close', handleClose)
-      cleanupFallback?.()
-    }
-  }, [])
-
+  /**
+   * The mobile menu is a native modal <dialog> (focus trap, Escape, focus returned to the trigger)
+   * animated through `data-state` (CSS in globals.css): it opens as a circle growing out of the menu
+   * button, and closing plays the reverse before the dialog actually closes.
+   */
   const openMobileMenu = () => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (!dialog.open) {
-      dialog.showModal()
-      setMobileOpen(true)
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    const trigger = triggerRef.current?.getBoundingClientRect()
+    if (trigger) {
+      dialog.style.setProperty('--dm-menu-x', `${trigger.left + trigger.width / 2}px`)
+      dialog.style.setProperty('--dm-menu-y', `${trigger.top + trigger.height / 2}px`)
     }
+    if (!dialog.open) dialog.showModal()
+    // Keyboard and screen-reader users start on the close button
+    dialog.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+    // Next frame, so the closed state is painted first and the reveal transitions from it
+    requestAnimationFrame(() => requestAnimationFrame(() => (dialog.dataset.state = 'open')))
+    setMobileOpen(true)
   }
 
   const closeMobileMenu = () => {
     const dialog = dialogRef.current
-    if (dialog?.open) {
-      dialog.close()
-    }
     setMobileOpen(false)
+    if (!dialog?.open || dialog.dataset.state === 'closing') return
+    dialog.dataset.state = 'closing'
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    closeTimerRef.current = setTimeout(
+      () => {
+        dialog.close()
+        delete dialog.dataset.state
+      },
+      reduced ? 220 : 640,
+    )
   }
+
+  // Escape: play the closing animation instead of the instant native close
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    const onCancel = (event: Event) => {
+      event.preventDefault()
+      closeMobileMenu()
+    }
+    dialog.addEventListener('cancel', onCancel)
+    return () => {
+      dialog.removeEventListener('cancel', onCancel)
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    }
+  }, [])
 
   const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (isHomeExperience && href.startsWith('#')) {
@@ -190,6 +195,7 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
             </a>
 
             <button
+              ref={triggerRef}
               type="button"
               onClick={openMobileMenu}
               aria-expanded={mobileOpen}
@@ -203,70 +209,93 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
         </div>
       </header>
 
-      {/* Accessible Native Modal Navigation Drawer for Mobile */}
+      {/* Mobile navigation: full-screen native modal <dialog>, revealed from the menu button */}
       <dialog
         ref={dialogRef}
         id="mobile-nav-dialog"
         data-lenis-prevent
-        {...({ closedby: 'any' } as React.DialogHTMLAttributes<HTMLDialogElement>)}
         aria-label="Site Navigation"
-        className="dm-dialog fixed inset-0 m-0 ml-auto h-dvh w-full max-w-xs border-l border-white/10 bg-[#050507]/95 p-7 text-[#F5F5F5] backdrop-blur-xl"
+        className="dm-menu"
       >
-        <div className="flex h-full flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-5">
-              <MonogramLogo />
+        <div className="dm-menu-panel">
+          <div className="mx-auto flex min-h-full max-w-[1440px] flex-col px-6 md:px-12">
+            {/* Same geometry as the header, so the close button sits exactly on the menu button */}
+            <div className="flex h-20 shrink-0 items-center justify-between">
+              <span className="dm-menu-fade">
+                <MonogramLogo />
+              </span>
               <button
                 type="button"
                 onClick={closeMobileMenu}
                 aria-label="Close navigation menu"
-                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-white/[0.14] text-[#F5F5F5] hover:border-[#B8A6FF]/60"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-white/[0.14] bg-white/[0.03] text-[#F5F5F5] transition-colors hover:border-[#B8A6FF]/60"
               >
-                <X aria-hidden="true" className="h-4 w-4" />
+                <X aria-hidden="true" className="dm-menu-close-icon h-4 w-4" />
               </button>
             </div>
 
-            <nav aria-label="Mobile" className="mt-8">
-              <ul className="flex flex-col gap-2" role="list">
+            <nav aria-label="Mobile" className="flex flex-1 flex-col justify-center py-8">
+              <p
+                className="dm-menu-item font-mono text-[10px] tracking-[0.32em] uppercase text-[#858585]"
+                style={{ '--i': 0 } as React.CSSProperties}
+              >
+                Navigate
+              </p>
+              <ul className="mt-5" role="list">
                 {navItems.map((item, idx) => {
                   const isActive = isHomeExperience && activeScene === (item.sceneIndex ?? idx)
                   return (
-                    <li key={item.id || item.href}>
+                    <li
+                      key={item.id || item.href}
+                      className="dm-menu-item border-b border-white/[0.07]"
+                      style={{ '--i': idx + 1 } as React.CSSProperties}
+                    >
                       <a
                         href={resolveHref(item.href)}
                         onClick={(e) => handleAnchorClick(e, item.href)}
+                        aria-current={isActive ? 'location' : undefined}
                         className={cn(
-                          'flex items-center justify-between rounded-lg px-3 py-3.5 text-base tracking-wide transition-colors',
+                          'group flex items-baseline gap-4 py-4 transition-colors duration-300',
                           isActive
-                            ? 'bg-white/[0.05] font-medium text-white'
-                            : 'text-[#858585] hover:text-white',
+                            ? 'text-white'
+                            : 'text-white/55 hover:text-white active:text-white',
                         )}
                       >
-                        <span>{item.label}</span>
-                        <span className="font-mono text-[11px] text-[#858585]">
-                          0{idx + 1}
+                        <span className="w-6 font-mono text-[11px] text-[#B8A6FF]/80">
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
+                        <span className="text-[2.15rem] leading-none font-light tracking-[-0.025em] transition-transform duration-300 group-hover:translate-x-1">
+                          {item.label}
+                        </span>
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-auto h-1.5 w-1.5 self-center rounded-full bg-[#B8A6FF] shadow-[0_0_12px_3px_rgba(184,166,255,0.7)]"
+                          />
+                        )}
                       </a>
                     </li>
                   )
                 })}
               </ul>
             </nav>
-          </div>
 
-          <div className="border-t border-white/[0.08] pt-6">
-            <a
-              href={resolveHref(ctaHref)}
-              onClick={(e) => handleAnchorClick(e, ctaHref)}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F5F5F5] px-5 py-3 text-sm font-medium text-[#030303] transition-colors hover:bg-[#B8A6FF]"
+            <div
+              className="dm-menu-item shrink-0 pb-10"
+              style={{ '--i': navItems.length + 1 } as React.CSSProperties}
             >
-              <span>{ctaLabel}</span>
-              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-            </a>
+              <a
+                href={resolveHref(ctaHref)}
+                onClick={(e) => handleAnchorClick(e, ctaHref)}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FFFFFF] via-[#F2EDFF] to-[#DCD0FF] px-5 py-3.5 text-sm font-medium text-[#030303] shadow-[0_0_32px_rgba(184,166,255,0.35)] transition-shadow hover:shadow-[0_0_42px_rgba(184,166,255,0.6)]"
+              >
+                <span>{ctaLabel}</span>
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              </a>
+            </div>
           </div>
         </div>
       </dialog>
     </>
   )
 }
-

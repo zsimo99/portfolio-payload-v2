@@ -386,6 +386,110 @@ dialog::backdrop {
   }
 }
 
+/* Mobile navigation (NavigationBar): a full-screen modal <dialog> whose panel grows as a circle out
+   of the menu button (--dm-menu-x / --dm-menu-y), with the links rising in one after another.
+   JS sets data-state="open", then "closing" (the reverse) before the dialog really closes */
+.dm-menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: #f5f5f5;
+}
+
+.dm-menu::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+/* The page behind stays put while the menu is open (programmatic scrolling still works) */
+html:has(.dm-menu[open]) {
+  overflow: hidden;
+}
+
+.dm-menu-panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(
+      110% 60% at var(--dm-menu-x, 100%) var(--dm-menu-y, 0%),
+      rgba(128, 102, 255, 0.18) 0%,
+      rgba(3, 3, 3, 0) 65%
+    ),
+    #050507;
+  clip-path: circle(0px at var(--dm-menu-x, calc(100% - 44px)) var(--dm-menu-y, 40px));
+  transition: clip-path 0.62s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.dm-menu[data-state='open'] .dm-menu-panel {
+  clip-path: circle(150vmax at var(--dm-menu-x, calc(100% - 44px)) var(--dm-menu-y, 40px));
+}
+
+/* Closing: the content leaves first, then the circle shrinks back into the button */
+.dm-menu[data-state='closing'] .dm-menu-panel {
+  transition-delay: 0.08s;
+}
+
+.dm-menu-item,
+.dm-menu-fade {
+  opacity: 0;
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
+}
+
+.dm-menu-item {
+  transform: translate3d(0, 28px, 0);
+}
+
+.dm-menu[data-state='open'] .dm-menu-item,
+.dm-menu[data-state='open'] .dm-menu-fade {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.55s ease,
+    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(0.2s + var(--i, 0) * 0.055s);
+}
+
+.dm-menu-close-icon {
+  transform: rotate(-90deg);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dm-menu[data-state='open'] .dm-menu-close-icon {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-menu-panel {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .dm-menu[data-state='open'] .dm-menu-panel {
+    clip-path: none;
+    opacity: 1;
+  }
+
+  .dm-menu-item,
+  .dm-menu[data-state='open'] .dm-menu-item,
+  .dm-menu-close-icon {
+    transform: none;
+    transition-delay: 0s;
+  }
+}
+
 /* Project page transition (transitions/projectTransition.ts): while the flying copy of a project's
    picture is on screen, the real card and hero stay hidden so the picture never shows twice */
 html[data-project-transition] [data-project-visual] {
