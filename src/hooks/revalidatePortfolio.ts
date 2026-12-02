@@ -9,10 +9,18 @@ export const PORTFOLIO_CACHE_TAG = 'portfolio-data'
 
 export const revalidatePortfolioCollection: CollectionAfterChangeHook = ({
   doc,
+  previousDoc,
   req: { payload, context },
   collection,
 }) => {
-  if (!context.disableRevalidate) {
+  // With drafts (projects), only published content is on the site: draft saves and autosaves change
+  // nothing there. Skipping them also matters for correctness: the admin's create view saves the
+  // first draft while it renders, where Next.js forbids revalidation (the page would crash)
+  const touchesSite =
+    doc?._status === undefined ||
+    doc._status === 'published' ||
+    previousDoc?._status === 'published'
+  if (!context.disableRevalidate && touchesSite) {
     payload.logger.info(`Revalidating portfolio after ${collection.slug} change`)
     revalidatePath('/')
     if (collection.slug === 'projects' && doc?.slug) {
