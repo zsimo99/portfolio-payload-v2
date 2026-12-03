@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
+import { revalidatePortfolioCollection, revalidatePortfolioDelete } from '../hooks/revalidatePortfolio'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -22,6 +23,12 @@ export const Media: CollectionConfig = {
     delete: authenticated,
     read: anyone,
     update: authenticated,
+  },
+  // The site caches its data with the media docs inside, so replacing, editing or deleting a file
+  // must refresh it, or pages keep pointing at files that no longer exist
+  hooks: {
+    afterChange: [revalidatePortfolioCollection],
+    afterDelete: [revalidatePortfolioDelete],
   },
   fields: [
     {
