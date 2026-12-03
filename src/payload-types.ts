@@ -1789,6 +1789,10 @@ export interface SiteSetting {
   name: string;
   professionalTitle: string;
   logo?: (string | null) | Media;
+  /**
+   * Preview picture shown when the home page link is shared (WhatsApp, LinkedIn, X…). Cropped to 1200×630 around its focal point. Leave empty to use the first project cover.
+   */
+  shareImage?: (string | null) | Media;
   heroHeadlinePrefix: string;
   heroHeadlineHighlight: string;
   heroDescription: string;
@@ -1949,6 +1953,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   name?: T;
   professionalTitle?: T;
   logo?: T;
+  shareImage?: T;
   heroHeadlinePrefix?: T;
   heroHeadlineHighlight?: T;
   heroDescription?: T;

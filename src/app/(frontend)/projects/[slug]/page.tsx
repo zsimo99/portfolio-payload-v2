@@ -13,6 +13,8 @@ import { ProjectVisual } from '@/experience/components/ProjectVisual'
 import { ScrollToTopButton } from '@/experience/components/ScrollToTopButton'
 import { SmoothScrollProvider } from '@/experience/scroll/SmoothScrollProvider'
 import { getPortfolioData, getProjectBySlug } from '@/lib/portfolio/queries'
+import { firstImage, shareImageFor } from '@/lib/portfolio/shareImage'
+import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 
 type Args = {
   params: Promise<{
@@ -158,10 +160,17 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return {
     title: `${project.title} — Case Study`,
     description: project.shortDescription,
-    openGraph: {
+    openGraph: mergeOpenGraph({
       title: `${project.title} | ${settings.name}`,
       description: project.shortDescription,
-    },
+      siteName: settings.name,
+      type: 'article',
+      url: `/projects/${project.slug}`,
+      images: shareImageFor(
+        firstImage(project.coverImage, project.gallery[0]?.image, settings.shareImage),
+        project.title,
+      ),
+    }),
   }
 }
 

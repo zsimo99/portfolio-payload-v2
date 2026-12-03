@@ -127,6 +127,7 @@ async function fetchPortfolioUncached(draft: boolean): Promise<PortfolioData> {
       availabilityLabel:
         siteSettingsDoc?.availabilityLabel || defaultPortfolioData.settings.availabilityLabel,
       logo: siteSettingsDoc?.logo || null,
+      shareImage: siteSettingsDoc?.shareImage || null,
       navItems:
         siteSettingsDoc?.navItems && siteSettingsDoc.navItems.length > 0
           ? siteSettingsDoc.navItems.map((n, i) => ({

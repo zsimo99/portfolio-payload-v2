@@ -23,6 +23,7 @@ export const defaultPortfolioData: PortfolioData = {
     availableForWork: true,
     availabilityLabel: 'Available for new opportunities',
     logo: null,
+    shareImage: null,
     navItems: [
       { id: 'nav-home', label: 'Home', href: '#hero', sceneIndex: 0 },
       { id: 'nav-about', label: 'About', href: '#about', sceneIndex: 1 },

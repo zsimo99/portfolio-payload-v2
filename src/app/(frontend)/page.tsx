@@ -5,6 +5,7 @@ import React from 'react'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { DigitalMatterExperience } from '@/experience/DigitalMatterExperience'
 import { getPortfolioData } from '@/lib/portfolio/queries'
+import { firstImage, shareImageFor } from '@/lib/portfolio/shareImage'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 
 export default async function HomePage() {
@@ -30,6 +31,15 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: mergeOpenGraph({
       title,
       description,
+      siteName: portfolioData.settings.name,
+      url: '/',
+      images: shareImageFor(
+        firstImage(
+          portfolioData.settings.shareImage,
+          ...portfolioData.projects.flatMap((p) => [p.coverImage, p.gallery[0]?.image]),
+        ),
+        title,
+      ),
     }),
   }
 }

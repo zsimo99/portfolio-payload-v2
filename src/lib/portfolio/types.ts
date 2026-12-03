@@ -34,6 +34,7 @@ export interface PortfolioSettings {
   availableForWork: boolean
   availabilityLabel: string
   logo?: Media | string | null
+  shareImage?: Media | string | null
   navItems: NavItem[]
   socialLinks: SocialLinkItem[]
 }

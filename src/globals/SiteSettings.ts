@@ -45,6 +45,16 @@ export const SiteSettings: GlobalConfig = {
               label: 'Custom Logo (Leave empty to use Geometric M Monogram)',
             },
             {
+              name: 'shareImage',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'Share Image',
+              admin: {
+                description:
+                  'Preview picture shown when the home page link is shared (WhatsApp, LinkedIn, X…). Cropped to 1200×630 around its focal point. Leave empty to use the first project cover.',
+              },
+            },
+            {
               type: 'row',
               fields: [
                 {
