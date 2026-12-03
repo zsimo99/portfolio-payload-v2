@@ -130,6 +130,7 @@ export const ExpertiseScene: React.FC<ExpertiseSceneProps> = ({ skills }) => {
                           {skill.icon && typeof skill.icon === 'object' && (
                             <Media
                               resource={skill.icon}
+                              size="40px"
                               imgClassName="h-5 w-5 object-contain opacity-80"
                             />
                           )}

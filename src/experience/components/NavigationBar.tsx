@@ -139,7 +139,7 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
             className="group relative flex items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-[#B8A6FF] focus-visible:outline-offset-4"
           >
             {logo && typeof logo === 'object' ? (
-              <Media resource={logo} imgClassName="h-7 w-auto object-contain" />
+              <Media resource={logo} size="160px" imgClassName="h-7 w-auto object-contain" />
             ) : (
               <MonogramLogo className="group-hover:scale-[1.04]" />
             )}

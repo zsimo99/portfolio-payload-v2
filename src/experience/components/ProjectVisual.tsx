@@ -187,6 +187,9 @@ const CoverStage: React.FC<{ cover: CoverMedia; priority?: boolean }> = ({ cover
             htmlElement={null}
             fill
             pictureClassName="absolute inset-0"
+            // Same for card and hero (sized for the hero), so the page transition's copy of the card
+            // already holds the file the hero shows
+            size="(min-width: 1120px) 1024px, 100vw"
             priority={priority}
             imgClassName="object-cover"
           />
