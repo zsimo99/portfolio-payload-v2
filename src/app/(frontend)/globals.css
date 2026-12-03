@@ -490,6 +490,101 @@ html:has(.dm-menu[open]) {
   }
 }
 
+/* Project gallery slider (ProjectGallery): a full-screen modal <dialog>. JS sets data-state="open",
+   then "closing" before the dialog really closes; each new slide comes in from the side it was
+   asked for (data-dir) */
+.dm-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #f5f5f5;
+  background: rgba(3, 3, 3, 0.95);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.dm-lightbox::backdrop {
+  background: transparent;
+}
+
+.dm-lightbox[data-state='open'] {
+  opacity: 1;
+}
+
+html:has(.dm-lightbox[open]) {
+  overflow: hidden;
+}
+
+.dm-lightbox-stage {
+  transform: scale(0.96);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dm-lightbox[data-state='open'] .dm-lightbox-stage {
+  transform: none;
+}
+
+.dm-lightbox[data-state='closing'] .dm-lightbox-stage {
+  transform: scale(0.97);
+  transition-duration: 0.3s;
+}
+
+@keyframes dm-slide-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(56px, 0, 0) scale(0.985);
+  }
+}
+
+@keyframes dm-slide-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-56px, 0, 0) scale(0.985);
+  }
+}
+
+.dm-lightbox-slide[data-dir='next'] {
+  animation: dm-slide-from-right 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dm-lightbox-slide[data-dir='prev'] {
+  animation: dm-slide-from-left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dm-lightbox-strip {
+  scrollbar-width: none;
+}
+
+@keyframes dm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-lightbox {
+    transition-duration: 0.18s;
+  }
+
+  .dm-lightbox-stage,
+  .dm-lightbox[data-state='open'] .dm-lightbox-stage,
+  .dm-lightbox[data-state='closing'] .dm-lightbox-stage {
+    transform: none;
+  }
+
+  .dm-lightbox-slide[data-dir='next'],
+  .dm-lightbox-slide[data-dir='prev'] {
+    animation: dm-fade-in 0.2s ease;
+  }
+}
+
 /* Project page transition (transitions/projectTransition.ts): while the flying copy of a project's
    picture is on screen, the real card and hero stay hidden so the picture never shows twice */
 html[data-project-transition] [data-project-visual] {

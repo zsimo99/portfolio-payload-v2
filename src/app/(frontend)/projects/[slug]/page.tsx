@@ -5,10 +5,10 @@ import React from 'react'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 
 import { LivePreviewListener } from '@/components/LivePreviewListener'
-import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 import { NavigationBar } from '@/experience/components/NavigationBar'
 import { ProjectBackLink } from '@/experience/components/ProjectLink'
+import { ProjectGallery } from '@/experience/components/ProjectGallery'
 import { ProjectVisual } from '@/experience/components/ProjectVisual'
 import { ScrollToTopButton } from '@/experience/components/ScrollToTopButton'
 import { SmoothScrollProvider } from '@/experience/scroll/SmoothScrollProvider'
@@ -141,25 +141,7 @@ export default async function ProjectCaseStudyPage({ params }: Args) {
           </aside>
         </div>
 
-        {project.gallery.length > 0 && (
-          <section aria-label="Project gallery" className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {project.gallery.map((g, i) =>
-              typeof g.image === 'object' ? (
-                <figure
-                  key={g.id || i}
-                  className="overflow-hidden rounded-sm border border-white/10 bg-[#06060a]"
-                >
-                  <Media resource={g.image} imgClassName="aspect-[16/10] w-full object-cover" />
-                  {g.caption && (
-                    <figcaption className="px-4 py-3 font-mono text-xs text-[#858585]">
-                      {g.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              ) : null,
-            )}
-          </section>
-        )}
+        <ProjectGallery items={project.gallery} title={project.title} />
       </main>
 
       <ScrollToTopButton className="fixed right-6 bottom-6 z-30 md:right-12 md:bottom-8" />
