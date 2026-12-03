@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Mail, Pause, Play } from 'lucide-react'
 import { experienceController } from '../state/experienceStore'
+import { ScrollToTopButton } from './ScrollToTopButton'
 import type { SocialLinkItem } from '@/lib/portfolio/types'
 import { cn } from '@/utilities/ui'
 
@@ -171,7 +172,9 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         </a>
 
         {/* Bottom-Right Social Icons & Accessible Motion Pause Control */}
-        <div className="pointer-events-auto flex items-center gap-2.5">
+        <div className="pointer-events-auto relative flex items-center gap-2.5">
+          {/* Back to top: stacked above the pause button, centred on it */}
+          <ScrollToTopButton className="absolute -right-1 bottom-full mb-3" />
           {normalizedSocials.slice(0, 4).map((item) => {
             const isMail = item.platform === 'email' || item.url.startsWith('mailto:')
             return (

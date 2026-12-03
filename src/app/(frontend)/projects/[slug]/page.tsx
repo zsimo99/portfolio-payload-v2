@@ -10,6 +10,7 @@ import RichText from '@/components/RichText'
 import { NavigationBar } from '@/experience/components/NavigationBar'
 import { ProjectBackLink } from '@/experience/components/ProjectLink'
 import { ProjectVisual } from '@/experience/components/ProjectVisual'
+import { ScrollToTopButton } from '@/experience/components/ScrollToTopButton'
 import { SmoothScrollProvider } from '@/experience/scroll/SmoothScrollProvider'
 import { getPortfolioData, getProjectBySlug } from '@/lib/portfolio/queries'
 
@@ -160,6 +161,8 @@ export default async function ProjectCaseStudyPage({ params }: Args) {
           </section>
         )}
       </main>
+
+      <ScrollToTopButton className="fixed right-6 bottom-6 z-30 md:right-12 md:bottom-8" />
     </div>
   )
 }

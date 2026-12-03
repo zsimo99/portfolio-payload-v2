@@ -241,6 +241,22 @@ class ExperienceController {
     }
     return false
   }
+
+  /**
+   * Smoothly scrolls back to the top of the page. The Lenis handler treats `#hero` as the page top,
+   * so this works on pages without a hero too; without Lenis it falls back to native scrolling.
+   */
+  public scrollToTop(): void {
+    if (typeof window === 'undefined') return
+    if (this.scrollHandler && !this.state.reducedMotion && !this.state.motionPaused) {
+      if (this.scrollHandler('#hero')) return
+    }
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReduced || this.state.motionPaused ? 'auto' : 'smooth',
+    })
+  }
 }
 
 export const experienceController = new ExperienceController()
