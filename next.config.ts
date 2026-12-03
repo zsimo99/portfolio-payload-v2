@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
       },
     ],
     qualities: [80],
+    // Media URLs carry the doc's updatedAt (?<timestamp>), so a changed image always gets a new URL
+    // and a long cache can never serve a stale one. 31 days instead of the 4-hour default.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       ...[NEXT_PUBLIC_SERVER_URL /* 'https://example.com' */].map((item) => {
         const url = new URL(item)
